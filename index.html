@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MAGNET ORBIT - N極S極の反発・吸着ブロックパズル</title>
+<style>
+  :root {
+    --bg: #070913;
+    --panel: rgba(16, 22, 42, 0.9);
+    --n-color: #ff2a5f;
+    --n-glow: rgba(255, 42, 95, 0.55);
+    --s-color: #00d2ff;
+    --s-glow: rgba(0, 210, 255, 0.55);
+    --goal-color: #00ff9d;
+    --text: #e8eefc;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; overflow: hidden;
+  }
+  #game-wrapper {
+    position: relative; width: 100%; max-width: 520px; height: 100vh; max-height: 820px;
+    display: flex; flex-direction: column; background: radial-gradient(circle at 50% 30%, #101733 0%, #060811 100%);
+    border: 1px solid rgba(100, 140, 255, 0.2); box-shadow: 0 0 40px rgba(0,0,0,0.8);
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 12px; background: rgba(10, 14, 28, 0.85);
+    border-bottom: 1px solid rgba(255,255,255,0.1); z-index: 10;
+  }
+  .title-badge { font-weight: 800; font-size: 15px; letter-spacing: 1px; background: linear-gradient(90deg, var(--n-color), #fff, var(--s-color)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hud-group { display: flex; gap: 8px; align-items: center; font-size: 12px; }
+  .pill {
+    background: rgba(255,255,255,0.08); padding: 4px 8px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.12); font-weight: bold;
+  }
+  button.btn-sm {
+    background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 8px; padding: 4px 9px; font-size: 11px; cursor: pointer; font-weight: bold;
+  }
+  button.btn-sm:active { transform: scale(0.95); }
+  button.btn-sm.active { background: rgba(0, 255, 157, 0.2); border-color: var(--goal-color); color: var(--goal-color); }
+
+  #canvas-container { position: relative; flex: 1; width: 100%; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  #word-banner {
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    background: rgba(10, 15, 32, 0.88); border: 1px solid rgba(0, 210, 255, 0.4);
+    padding: 6px 14px; border-radius: 20px; display: none; align-items: center; gap: 10px;
+    z-index: 8; box-shadow: 0 4px 15px rgba(0,0,0,0.5); white-space: nowrap;
+  }
+  #word-en { font-size: 16px; font-weight: 900; color: #fff; letter-spacing: 0.5px; }
+  #word-ja { font-size: 13px; color: #ffd166; font-weight: bold; }
+
+  #controls {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+    padding: 10px; background: rgba(8, 11, 22, 0.95);
+    border-top: 1px solid rgba(255,255,255,0.1); z-index: 10;
+  }
+  .ctrl-btn {
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);
+    color: #fff; border-radius: 10px; padding: 12px 4px; font-size: 13px; font-weight: bold;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  }
+  .ctrl-btn:active { background: rgba(255,255,255,0.22); transform: scale(0.96); }
+  .ctrl-btn.flip-btn { border-color: #c77dff; background: rgba(199, 125, 255, 0.16); color: #e0aaff; }
+  .ctrl-btn span.sub { font-size: 9px; opacity: 0.7; }
+
+  .overlay {
+    position: absolute; inset: 0; background: rgba(6, 9, 20, 0.9);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; text-align: center; z-index: 20; backdrop-filter: blur(4px);
+  }
+  .overlay h1 { font-size: 28px; margin: 0 0 8px; background: linear-gradient(90deg, var(--n-color), #fff, var(--s-color)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .overlay p { font-size: 13px; line-height: 1.6; color: #b8c4e0; max-width: 380px; margin: 0 0 18px; }
+  .legend { display: flex; gap: 14px; margin-bottom: 18px; font-size: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.06); padding: 6px 10px; border-radius: 8px; }
+  .dot-n { width: 12px; height: 12px; border-radius: 3px; background: var(--n-color); box-shadow: 0 0 8px var(--n-color); }
+  .dot-s { width: 12px; height: 12px; border-radius: 3px; background: var(--s-color); box-shadow: 0 0 8px var(--s-color); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--n-color), #7b2cbf, var(--s-color));
+    color: #fff; border: none; padding: 12px 28px; border-radius: 25px;
+    font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 20px rgba(123, 44, 191, 0.5);
+  }
+  .btn-primary:active { transform: scale(0.96); }
+  #vocab-review {
+    margin-top: 12px; max-height: 150px; overflow-y: auto; width: 100%; max-width: 340px;
+    background: rgba(255,255,255,0.05); border-radius: 10px; padding: 8px; font-size: 12px; text-align: left;
+  }
+  .vocab-row { display: flex; justify-content: space-between; padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+</style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  <header>
+    <div class="title-badge">MAGNET ORBIT</div>
+    <div class="hud-group">
+      <div class="pill" id="stage-label">STAGE 1/5</div>
+      <div class="pill" id="score-label">0 pt</div>
+      <button class="btn-sm active" id="vocab-toggle" onclick="toggleVocab()">英単語: ON</button>
+      <button class="btn-sm" onclick="resetStage()">やり直し</button>
+    </div>
+  </header>
+
+  <div id="canvas-container">
+    <canvas id="gameCanvas"></canvas>
+    <div id="word-banner">
+      <span id="word-en">MAGNET</span>
+      <span id="word-ja">磁石</span>
+      <button class="btn-sm" onclick="speakCurrentWord()">🔊</button>
+    </div>
+
+    <div class="overlay" id="start-overlay">
+      <h1>MAGNET ORBIT</h1>
+      <p><strong>N極(赤)</strong>と<strong>S極(青)</strong>の磁力を操る物理ブロック建築！<br>
+      異なる極は強力に<strong>吸着</strong>して空中に橋を架け、同じ極は<strong>反発</strong>して空中にフワフワ浮遊します。緑の<strong>GOAL</strong>までブロックを繋げよう！</p>
+      <div class="legend">
+        <div class="legend-item"><span class="dot-n"></span>N極 + <span class="dot-s"></span>S極 ＝ 吸着固定</div>
+        <div class="legend-item"><span class="dot-n"></span>N極 + <span class="dot-n"></span>N極 ＝ 空中浮遊</div>
+      </div>
+      <button class="btn-primary" onclick="startGame()">実験開始 (START)</button>
+    </div>
+
+    <div class="overlay" id="clear-overlay" style="display:none;">
+      <h1 id="clear-title">STAGE CLEAR!</h1>
+      <p id="clear-desc">磁力ネットワークの接続に成功しました！</p>
+      <div id="vocab-review"></div>
+      <br>
+      <button class="btn-primary" id="next-btn" onclick="nextStage()">次のステージへ</button>
+    </div>
+  </div>
+
+  <div id="controls">
+    <button class="ctrl-btn" onmousedown="moveBlock(-1)" ontouchstart="e=>{e.preventDefault();moveBlock(-1)}">◀<span class="sub">左移動</span></button>
+    <button class="ctrl-btn" onmousedown="rotateBlock()" ontouchstart="e=>{e.preventDefault();rotateBlock()}">↻<span class="sub">回転</span></button>
+    <button class="ctrl-btn flip-btn" onmousedown="flipPolarity()" ontouchstart="e=>{e.preventDefault();flipPolarity()}">N⇄S<span class="sub">極性反転</span></button>
+    <button class="ctrl-btn" onmousedown="dropFast()" ontouchstart="e=>{e.preventDefault();dropFast()}">▼<span class="sub">急降下</span></button>
+    <button class="ctrl-btn" onmousedown="moveBlock(1)" ontouchstart="e=>{e.preventDefault();moveBlock(1)}">▶<span class="sub">右移動</span></button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// 効果音 (Web Audio API)
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq, type, duration, vol=0.12) {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + duration);
+}
+function sfxSnap() { playTone(520, 'triangle', 0.14, 0.18); setTimeout(()=>playTone(780, 'sine', 0.12, 0.14), 50); }
+function sfxRepel() { playTone(160, 'sawtooth', 0.18, 0.08); }
+function sfxFlip() { playTone(640, 'sine', 0.09, 0.12); }
+function sfxClear() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 'triangle', 0.25, 0.16), i * 90)); }
+
+// 英単語データ
+const VOCAB_LIST = [
+  { en: "ATTRACT", ja: "引きつける" },
+  { en: "REPEL", ja: "反発する" },
+  { en: "GRAVITY", ja: "重力" },
+  { en: "ORBIT", ja: "軌道" },
+  { en: "BALANCE", ja: "均衡・バランス" },
+  { en: "FLOAT", ja: "浮かぶ" },
+  { en: "CONNECT", ja: "繋ぐ・接続する" },
+  { en: "ENERGY", ja: "エネルギー" },
+  { en: "POLARITY", ja: "極性" },
+  { en: "STRUCTURE", ja: "構造物" },
+  { en: "SUSPEND", ja: "吊るす・浮遊させる" },
+  { en: "MAGNETIC", ja: "磁気の" }
+];
+let vocabEnabled = true;
+let learnedWords = [];
+let currentWord = VOCAB_LIST[0];
+
+function toggleVocab() {
+  vocabEnabled = !vocabEnabled;
+  const btn = document.getElementById('vocab-toggle');
+  btn.textContent = vocabEnabled ? '英単語: ON' : '英単語: OFF';
+  btn.classList.toggle('active', vocabEnabled);
+  document.getElementById('word-banner').style.display = (vocabEnabled && gameRunning) ? 'flex' : 'none';
+}
+
+function speakCurrentWord() {
+  if (!vocabEnabled || !('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(currentWord.en);
+  u.lang = 'en-US'; u.rate = 0.95;
+  window.speechSynthesis.speak(u);
+}
+
+// ゲーム定数・ステージ定義
+let W = 400, H = 600;
+const BLOCK_SIZE = 32;
+let stageIdx = 0;
+let score = 0;
+let gameRunning = false;
+
+// ステージデータ (anchors: 固定磁石 {x, y, w, h, pol}, goal: {x, y, w, h})
+const STAGES = [
+  {
+    name: "STAGE 1: 磁力吸着の基本",
+    desc: "壁のS極(青)にN極(赤)を吸着させて横へ橋を伸ばし、GOALへ到達しよう！",
+    anchors: [
+      { x: 0.15, y: 0.55, w: 64, h: 32, pol: 'S' },
+      { x: 0.45, y: 0.75, w: 96, h: 32, pol: 'N' }
+    ],
+    goal: { x: 0.72, y: 0.42, w: 68, h: 48 }
+  },
+  {
+    name: "STAGE 2: 反発ホバリング",
+    desc: "床のN極に同じN極を近づけると反発して空中に浮きます！浮いたブロックを足場にしよう。",
+    anchors: [
+      { x: 0.25, y: 0.85, w: 160, h: 28, pol: 'N' }
+    ],
+    goal: { x: 0.35, y: 0.45, w: 72, h: 46 }
+  },
+  {
+    name: "STAGE 3: 天井サスペンション",
+    desc: "空中のN極アンカーにS極をぶら下げて逆さ吊りの足場を作ろう！",
+    anchors: [
+      { x: 0.35, y: 0.26, w: 96, h: 28, pol: 'N' },
+      { x: 0.70, y: 0.65, w: 64, h: 28, pol: 'S' }
+    ],
+    goal: { x: 0.12, y: 0.38, w: 68, h: 48 }
+  },
+  {
+    name: "STAGE 4: 磁気ツインゲート",
+    desc: "左右の反発フィールドを抜けて中央上空のGOALを目指せ！",
+    anchors: [
+      { x: 0.12, y: 0.65, w: 64, h: 64, pol: 'N' },
+      { x: 0.72, y: 0.65, w: 64, h: 64, pol: 'S' },
+      { x: 0.42, y: 0.86, w: 64, h: 26, pol: 'N' }
+    ],
+    goal: { x: 0.41, y: 0.30, w: 72, h: 46 }
+  },
+  {
+    name: "STAGE 5: マグネット・マスター",
+    desc: "吸着と反発をフル活用して高所のGOALゲートを攻略しよう！",
+    anchors: [
+      { x: 0.15, y: 0.82, w: 64, h: 28, pol: 'S' },
+      { x: 0.65, y: 0.82, w: 64, h: 28, pol: 'N' },
+      { x: 0.42, y: 0.54, w: 64, h: 28, pol: 'S' }
+    ],
+    goal: { x: 0.75, y: 0.25, w: 70, h: 46 }
+  }
+];
+
+const SHAPES = [
+  [[0,0],[1,0]],           // 2連バー
+  [[0,0],[1,0],[2,0]],     // 3連バー
+  [[0,0],[1,0],[0,1],[1,1]], // 2x2スクエア
+  [[0,0],[0,1],[1,1]],     // L字ミニ
+  [[0,0],[1,0],[1,1]]      // 逆L字ミニ
+];
+
+let anchors = [];
+let goal = {};
+let placedBlocks = []; // { cells: [{dx, dy}], x, y, pol, fixed, vy, word }
+let activeBlock = null;
+let particles = [];
+let fieldLines = [];
+let repelCooldown = 0;
+
+function resizeCanvas() {
+  const rect = document.getElementById('canvas-container').getBoundingClientRect();
+  W = canvas.width = rect.width;
+  H = canvas.height = rect.height;
+}
+window.addEventListener('resize', () => { resizeCanvas(); if(gameRunning) initStage(stageIdx); });
+
+function initStage(idx) {
+  resizeCanvas();
+  const st = STAGES[idx % STAGES.length];
+  document.getElementById('stage-label').textContent = `STAGE ${(idx % STAGES.length) + 1}/${STAGES.length}`;
+  anchors = st.anchors.map(a => ({
+    x: a.x * W, y: a.y * H, w: a.w, h: a.h, pol: a.pol
+  }));
+  goal = {
+    x: st.goal.x * W, y: st.goal.y * H, w: st.goal.w, h: st.goal.h
+  };
+  placedBlocks = [];
+  particles = [];
+  spawnBlock();
+}
+
+function spawnBlock() {
+  const shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+  const pol = Math.random() < 0.5 ? 'N' : 'S';
+  currentWord = VOCAB_LIST[Math.floor(Math.random() * VOCAB_LIST.length)];
+  if (!learnedWords.some(w => w.en === currentWord.en)) learnedWords.push(currentWord);
+
+  document.getElementById('word-en').textContent = currentWord.en;
+  document.getElementById('word-ja').textContent = currentWord.ja;
+  document.getElementById('word-banner').style.display = vocabEnabled ? 'flex' : 'none';
+  if (vocabEnabled) speakCurrentWord();
+
+  activeBlock = {
+    cells: shape.map(c => ({ dx: c[0], dy: c[1] })),
+    x: Math.floor(W / 2 - BLOCK_SIZE),
+    y: 48,
+    vx: 0,
+    vy: 1.4,
+    pol: pol,
+    fixed: false,
+    word: currentWord
+  };
+}
+
+function startGame() {
+  document.getElementById('start-overlay').style.display = 'none';
+  score = 0; stageIdx = 0; learnedWords = [];
+  updateScore(0);
+  gameRunning = true;
+  initStage(stageIdx);
+  requestAnimationFrame(loop);
+}
+
+function resetStage() {
+  if (!gameRunning) return;
+  initStage(stageIdx);
+}
+
+function nextStage() {
+  document.getElementById('clear-overlay').style.display = 'none';
+  stageIdx++;
+  gameRunning = true;
+  initStage(stageIdx);
+}
+
+function updateScore(add) {
+  score += add;
+  document.getElementById('score-label').textContent = `${score} pt`;
+}
+
+// プレイヤー操作
+function moveBlock(dir) {
+  if (!activeBlock || !gameRunning) return;
+  const nx = activeBlock.x + dir * 24;
+  if (nx >= 8 && nx + getBlockBounds(activeBlock).w <= W - 8) {
+    activeBlock.x = nx;
+  }
+}
+
+function rotateBlock() {
+  if (!activeBlock || !gameRunning) return;
+  const rotated = activeBlock.cells.map(c => ({ dx: -c.dy, dy: c.dx }));
+  const minX = Math.min(...rotated.map(c => c.dx));
+  const minY = Math.min(...rotated.map(c => c.dy));
+  activeBlock.cells = rotated.map(c => ({ dx: c.dx - minX, dy: c.dy - minY }));
+  // 画面端はみ出し補正
+  const b = getBlockBounds(activeBlock);
+  if (activeBlock.x + b.w > W - 8) activeBlock.x = W - 8 - b.w;
+  sfxFlip();
+}
+
+function flipPolarity() {
+  if (!activeBlock || !gameRunning) return;
+  activeBlock.pol = activeBlock.pol === 'N' ? 'S' : 'N';
+  sfxFlip();
+  spawnParticles(activeBlock.x + 20, activeBlock.y + 20, activeBlock.pol === 'N' ? '#ff2a5f' : '#00d2ff', 8);
+}
+
+function dropFast() {
+  if (!activeBlock || !gameRunning) return;
+  activeBlock.vy = Math.max(activeBlock.vy, 6.5);
+}
+
+window.addEventListener('keydown', e => {
+  if (!gameRunning) return;
+  if (e.key === 'ArrowLeft' || e.key === 'a') moveBlock(-1);
+  if (e.key === 'ArrowRight' || e.key === 'd') moveBlock(1);
+  if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') { e.preventDefault(); rotateBlock(); }
+  if (e.key === 'e' || e.key === 'Shift') flipPolarity();
+  if (e.key === 'ArrowDown' || e.key === 's') dropFast();
+});
+
+function getBlockBounds(blk) {
+  let maxX = 0, maxY = 0;
+  blk.cells.forEach(c => {
+    if ((c.dx + 1) * BLOCK_SIZE > maxX) maxX = (c.dx + 1) * BLOCK_SIZE;
+    if ((c.dy + 1) * BLOCK_SIZE > maxY) maxY = (c.dy + 1) * BLOCK_SIZE;
+  });
+  return { w: maxX, h: maxY };
+}
+
+function getCellRects(blk) {
+  return blk.cells.map(c => ({
+    x: blk.x + c.dx * BLOCK_SIZE,
+    y: blk.y + c.dy * BLOCK_SIZE,
+    w: BLOCK_SIZE,
+    h: BLOCK_SIZE,
+    pol: blk.pol
+  }));
+}
+
+function rectsOverlap(a, b, pad = 0) {
+  return a.x - pad < b.x + b.w && a.x + a.w + pad > b.x &&
+         a.y - pad < b.y + b.h && a.y + a.h + pad > b.y;
+}
+
+function spawnParticles(x, y, color, count = 12) {
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 1 + Math.random() * 3;
+    particles.push({
+      x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+      life: 1.0, color
+    });
+  }
+}
+
+function updatePhysics() {
+  fieldLines = [];
+  if (repelCooldown > 0) repelCooldown--;
+
+  // 浮遊中の既配置ブロックの微振動＆反発維持
+  placedBlocks.forEach(blk => {
+    if (!blk.fixed) {
+      // 反発浮遊状態: ゆっくりホバリングしながら安定
+      blk.vy += 0.18; // 重力
+      const magnets = [...anchors, ...placedBlocks.filter(p => p !== blk).flatMap(getCellRects)];
+      const myRects = getCellRects(blk);
+      let repelled = false;
+
+      myRects.forEach(mr => {
+        magnets.forEach(tg => {
+          const cx1 = mr.x + mr.w/2, cy1 = mr.y + mr.h/2;
+          const cx2 = tg.x + tg.w/2, cy2 = tg.y + tg.h/2;
+          const dist = Math.hypot(cx1 - cx2, cy1 - cy2);
+          if (dist < 110 && mr.pol === tg.pol) {
+            const force = (110 - dist) / 110 * 0.42;
+            blk.vy -= force;
+            repelled = true;
+            fieldLines.push({ x1: cx1, y1: cy1, x2: cx2, y2: cy2, type: 'repel', pol: mr.pol });
+          }
+        });
+      });
+
+      blk.vy *= 0.88; // 減衰
+      blk.y += blk.vy;
+      if (blk.y + getBlockBounds(blk).h >= H - 6) {
+        blk.y = H - 6 - getBlockBounds(blk).h;
+        blk.fixed = true;
+      }
+    }
+  });
+
+  if (!activeBlock) return;
+
+  // アクティブブロックの移動と磁力計算
+  activeBlock.vy = Math.min(activeBlock.vy + 0.04, 7.0);
+  const myRects = getCellRects(activeBlock);
+  const allTargets = [
+    ...anchors,
+    ...placedBlocks.flatMap(getCellRects)
+  ];
+
+  let snapped = false;
+  let hovering = false;
+
+  for (const mr of myRects) {
+    for (const tg of allTargets) {
+      const cx1 = mr.x + mr.w/2, cy1 = mr.y + mr.h/2;
+      const cx2 = tg.x + tg.w/2, cy2 = tg.y + tg.h/2;
+      const dx = cx2 - cx1, dy = cy2 - cy1;
+      const dist = Math.hypot(dx, dy);
+
+      // 磁力圏内 (120px)
+      if (dist < 120) {
+        if (mr.pol !== tg.pol) {
+          // 異極：引き寄せ（吸着）
+          fieldLines.push({ x1: cx1, y1: cy1, x2: cx2, y2: cy2, type: 'attract' });
+          activeBlock.x += (dx / dist) * 1.1;
+          activeBlock.y += (dy / dist) * 0.9;
+
+          // 接触判定（吸着固定！）
+          if (rectsOverlap(mr, tg, 4)) {
+            snapped = true;
+            break;
+          }
+        } else {
+          // 同極：反発（斥力）
+          fieldLines.push({ x1: cx1, y1: cy1, x2: cx2, y2: cy2, type: 'repel', pol: mr.pol });
+          const push = (120 - dist) / 120;
+          activeBlock.vy -= push * 0.55;
+          activeBlock.x -= (dx / dist) * push * 1.2;
+          if (repelCooldown === 0) { sfxRepel(); repelCooldown = 25; }
+
+          // 反発力が重力と釣り合ってほぼ停止したら「空中浮遊ブロック」として定着
+          if (Math.abs(activeBlock.vy) < 0.35 && push > 0.45) {
+            hovering = true;
+          }
+        }
+      }
+    }
+    if (snapped) break;
+  }
+
+  // 画面端クランプ
+  const bounds = getBlockBounds(activeBlock);
+  activeBlock.x = Math.max(6, Math.min(W - 6 - bounds.w, activeBlock.x));
+  activeBlock.y += activeBlock.vy;
+
+  // 床到達
+  if (activeBlock.y + bounds.h >= H - 6) {
+    activeBlock.y = H - 6 - bounds.h;
+    snapped = true;
+  }
+
+  if (snapped || hovering) {
+    activeBlock.fixed = snapped; // hoveringの場合はfalse（浮遊維持）
+    placedBlocks.push(activeBlock);
+    sfxSnap();
+    updateScore(snapped ? 100 : 150);
+    spawnParticles(
+      activeBlock.x + bounds.w/2,
+      activeBlock.y + bounds.h/2,
+      snapped ? '#00ff9d' : '#ffd166',
+      16
+    );
+
+    // ゴール到達判定
+    const placedRects = getCellRects(activeBlock);
+    if (placedRects.some(r => rectsOverlap(r, goal, 4))) {
+      handleStageClear();
+      return;
+    }
+
+    activeBlock = null;
+    setTimeout(() => { if (gameRunning) spawnBlock(); }, 250);
+  }
+}
+
+function handleStageClear() {
+  gameRunning = false;
+  sfxClear();
+  updateScore(500);
+  const st = STAGES[stageIdx % STAGES.length];
+  document.getElementById('clear-title').textContent = `${st.name} クリア！`;
+  document.getElementById('clear-desc').textContent = `磁力構造の接続完了！現在のスコア: ${score} pt`;
+
+  const reviewEl = document.getElementById('vocab-review');
+  if (vocabEnabled && learnedWords.length > 0) {
+    reviewEl.style.display = 'block';
+    reviewEl.innerHTML = '<strong>📚 今回の実験で登場した英単語</strong>' +
+      learnedWords.map(w => `<div class="vocab-row"><span><b>${w.en}</b></span><span>${w.ja}</span></div>`).join('');
+  } else {
+    reviewEl.style.display = 'none';
+  }
+  document.getElementById('clear-overlay').style.display = 'flex';
+}
+
+function drawMagnetBox(x, y, w, h, pol, isAnchor = false, label = '') {
+  const isN = pol === 'N';
+  const mainCol = isN ? '#ff2a5f' : '#00d2ff';
+  const glowCol = isN ? 'rgba(255,42,95,0.45)' : 'rgba(0,210,255,0.45)';
+
+  ctx.save();
+  ctx.shadowColor = glowCol;
+  ctx.shadowBlur = isAnchor ? 14 : 10;
+  ctx.fillStyle = isAnchor ? (isN ? '#590d22' : '#023e8a') : mainCol;
+  ctx.strokeStyle = isAnchor ? mainCol : '#ffffff';
+  ctx.lineWidth = isAnchor ? 2.5 : 1.5;
+
+  ctx.beginPath();
+  ctx.roundRect(x + 1, y + 1, w - 2, h - 2, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 13px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label || pol, x + w/2, y + h/2);
+  ctx.restore();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  // 背景グリッド
+  ctx.strokeStyle = 'rgba(100, 140, 255, 0.07)';
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx < W; gx += 32) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+  for (let gy = 0; gy < H; gy += 32) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+
+  // ゴールゲート描画
+  ctx.save();
+  const pulse = 0.6 + 0.4 * Math.sin(Date.now() / 220);
+  ctx.fillStyle = `rgba(0, 255, 157, ${0.15 + pulse * 0.15})`;
+  ctx.strokeStyle = '#00ff9d';
+  ctx.lineWidth = 2.5;
+  ctx.shadowColor = '#00ff9d';
+  ctx.shadowBlur = 15;
+  ctx.beginPath();
+  ctx.roundRect(goal.x, goal.y, goal.w, goal.h, 10);
+  ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#00ff9d';
+  ctx.font = '900 13px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('GOAL', goal.x + goal.w/2, goal.y + goal.h/2 + 4);
+  ctx.restore();
+
+  // 磁力線（吸着・反発エフェクト）描画
+  fieldLines.forEach(fl => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(fl.x1, fl.y1);
+    ctx.lineTo(fl.x2, fl.y2);
+    if (fl.type === 'attract') {
+      ctx.strokeStyle = 'rgba(0, 255, 157, 0.65)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 2;
+    } else {
+      ctx.strokeStyle = fl.pol === 'N' ? 'rgba(255, 42, 95, 0.55)' : 'rgba(0, 210, 255, 0.55)';
+      ctx.setLineDash([2, 6]);
+      ctx.lineWidth = 2.5;
+    }
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // 固定アンカー描画
+  anchors.forEach(a => drawMagnetBox(a.x, a.y, a.w, a.h, a.pol, true, `⚓ ${a.pol}`));
+
+  // 既配置ブロック描画
+  placedBlocks.forEach(blk => {
+    getCellRects(blk).forEach((r, i) => {
+      drawMagnetBox(r.x, r.y, r.w, r.h, blk.pol, false, blk.fixed ? blk.pol : `⚡${blk.pol}`);
+    });
+  });
+
+  // 操作中ブロック描画
+  if (activeBlock) {
+    getCellRects(activeBlock).forEach((r, i) => {
+      drawMagnetBox(r.x, r.y, r.w, r.h, activeBlock.pol, false, activeBlock.pol);
+    });
+  }
+
+  // パーティクル描画
+  particles.forEach((p, i) => {
+    p.x += p.vx; p.y += p.vy; p.life -= 0.03;
+    if (p.life <= 0) { particles.splice(i, 1); return; }
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI*2); ctx.fill();
+    ctx.globalAlpha = 1;
+  });
+}
+
+function loop() {
+  if (gameRunning) {
+    updatePhysics();
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
