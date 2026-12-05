@@ -1,676 +1,2171 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>MAGNET ORBIT - N極S極の反発・吸着ブロックパズル</title>
-<style>
-  :root {
-    --bg: #070913;
-    --panel: rgba(16, 22, 42, 0.9);
-    --n-color: #ff2a5f;
-    --n-glow: rgba(255, 42, 95, 0.55);
-    --s-color: #00d2ff;
-    --s-glow: rgba(0, 210, 255, 0.55);
-    --goal-color: #00ff9d;
-    --text: #e8eefc;
-  }
-  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-  body {
-    margin: 0; padding: 0; background: var(--bg); color: var(--text);
-    font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    min-height: 100vh; overflow: hidden;
-  }
-  #game-wrapper {
-    position: relative; width: 100%; max-width: 520px; height: 100vh; max-height: 820px;
-    display: flex; flex-direction: column; background: radial-gradient(circle at 50% 30%, #101733 0%, #060811 100%);
-    border: 1px solid rgba(100, 140, 255, 0.2); box-shadow: 0 0 40px rgba(0,0,0,0.8);
-  }
-  header {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 8px 12px; background: rgba(10, 14, 28, 0.85);
-    border-bottom: 1px solid rgba(255,255,255,0.1); z-index: 10;
-  }
-  .title-badge { font-weight: 800; font-size: 15px; letter-spacing: 1px; background: linear-gradient(90deg, var(--n-color), #fff, var(--s-color)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-  .hud-group { display: flex; gap: 8px; align-items: center; font-size: 12px; }
-  .pill {
-    background: rgba(255,255,255,0.08); padding: 4px 8px; border-radius: 12px;
-    border: 1px solid rgba(255,255,255,0.12); font-weight: bold;
-  }
-  button.btn-sm {
-    background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.25);
-    border-radius: 8px; padding: 4px 9px; font-size: 11px; cursor: pointer; font-weight: bold;
-  }
-  button.btn-sm:active { transform: scale(0.95); }
-  button.btn-sm.active { background: rgba(0, 255, 157, 0.2); border-color: var(--goal-color); color: var(--goal-color); }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>前面展望・英単語エクスプレス 3D</title>
+  <!-- Three.js (3Dレンダリングエンジン) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    /* リセット & ベーススタイル */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-  #canvas-container { position: relative; flex: 1; width: 100%; overflow: hidden; }
-  canvas { display: block; width: 100%; height: 100%; }
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b0f17;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+      color: #f8fafc;
+    }
 
-  #word-banner {
-    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
-    background: rgba(10, 15, 32, 0.88); border: 1px solid rgba(0, 210, 255, 0.4);
-    padding: 6px 14px; border-radius: 20px; display: none; align-items: center; gap: 10px;
-    z-index: 8; box-shadow: 0 4px 15px rgba(0,0,0,0.5); white-space: nowrap;
-  }
-  #word-en { font-size: 16px; font-weight: 900; color: #fff; letter-spacing: 0.5px; }
-  #word-ja { font-size: 13px; color: #ffd166; font-weight: bold; }
+    /* ゲーム全体コンテナ */
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
 
-  #controls {
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
-    padding: 10px; background: rgba(8, 11, 22, 0.95);
-    border-top: 1px solid rgba(255,255,255,0.1); z-index: 10;
-  }
-  .ctrl-btn {
-    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);
-    color: #fff; border-radius: 10px; padding: 12px 4px; font-size: 13px; font-weight: bold;
-    cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  }
-  .ctrl-btn:active { background: rgba(255,255,255,0.22); transform: scale(0.96); }
-  .ctrl-btn.flip-btn { border-color: #c77dff; background: rgba(199, 125, 255, 0.16); color: #e0aaff; }
-  .ctrl-btn span.sub { font-size: 9px; opacity: 0.7; }
+    /* 前面展望（フロントガラス）エリア */
+    #windshield-area {
+      position: relative;
+      flex: 1 1 56%;
+      width: 100%;
+      overflow: hidden;
+      background: #1e293b;
+      border-bottom: 6px solid #1e293b;
+    }
 
-  .overlay {
-    position: absolute; inset: 0; background: rgba(6, 9, 20, 0.9);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 24px; text-align: center; z-index: 20; backdrop-filter: blur(4px);
-  }
-  .overlay h1 { font-size: 28px; margin: 0 0 8px; background: linear-gradient(90deg, var(--n-color), #fff, var(--s-color)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-  .overlay p { font-size: 13px; line-height: 1.6; color: #b8c4e0; max-width: 380px; margin: 0 0 18px; }
-  .legend { display: flex; gap: 14px; margin-bottom: 18px; font-size: 12px; }
-  .legend-item { display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.06); padding: 6px 10px; border-radius: 8px; }
-  .dot-n { width: 12px; height: 12px; border-radius: 3px; background: var(--n-color); box-shadow: 0 0 8px var(--n-color); }
-  .dot-s { width: 12px; height: 12px; border-radius: 3px; background: var(--s-color); box-shadow: 0 0 8px var(--s-color); }
-  .btn-primary {
-    background: linear-gradient(135deg, var(--n-color), #7b2cbf, var(--s-color));
-    color: #fff; border: none; padding: 12px 28px; border-radius: 25px;
-    font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 20px rgba(123, 44, 191, 0.5);
-  }
-  .btn-primary:active { transform: scale(0.96); }
-  #vocab-review {
-    margin-top: 12px; max-height: 150px; overflow-y: auto; width: 100%; max-width: 340px;
-    background: rgba(255,255,255,0.05); border-radius: 10px; padding: 8px; font-size: 12px; text-align: left;
-  }
-  .vocab-row { display: flex; justify-content: space-between; padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,0.08); }
-</style>
+    canvas#cab-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 運転台窓枠のフレーム装飾（中央ピラー・左右ピラー・上部サンバイザー） */
+    .cab-frame-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 28px;
+      background: linear-gradient(180deg, #090d16 0%, #1e293b 85%, #334155 100%);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 16px;
+      font-size: 12px;
+      color: #94a3b8;
+      letter-spacing: 0.08em;
+    }
+
+    .cab-pillar-left, .cab-pillar-right {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 18px;
+      background: linear-gradient(90deg, #090d16, #1e293b);
+      z-index: 10;
+      pointer-events: none;
+    }
+    .cab-pillar-left { left: 0; border-right: 2px solid #334155; }
+    .cab-pillar-right { right: 0; border-left: 2px solid #334155; }
+
+    /* 助手席側との境界ピラー（少し左寄りに配置して運転席視点を演出） */
+    .cab-center-pillar {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 24%;
+      width: 12px;
+      background: linear-gradient(90deg, #0f172a 0%, #334155 50%, #0f172a 100%);
+      box-shadow: 2px 0 8px rgba(0,0,0,0.6);
+      z-index: 9;
+      pointer-events: none;
+      opacity: 0.85;
+    }
+
+    /* ガラス反射のほのかなハイライト */
+    .glass-glare {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(125deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0) 40%, rgba(255,255,255,0.02) 100%);
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    /* 画面フラッシュ・フィードバックオーバーレイ */
+    #feedback-flash {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      opacity: 0;
+      transition: opacity 0.15s ease-out;
+    }
+
+    /* 運転台HUD（速度計・距離計・コンボ表示） */
+    .hud-overlay {
+      position: absolute;
+      top: 38px;
+      left: 28px;
+      right: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      z-index: 12;
+      pointer-events: none;
+    }
+
+    .hud-box {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 10px;
+      padding: 8px 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .hud-label {
+      font-size: 10px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .hud-value {
+      font-family: "Courier New", Consolas, monospace;
+      font-size: 22px;
+      font-weight: 800;
+      color: #38bdf8;
+      text-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+    }
+
+    .hud-unit {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-left: 2px;
+    }
+
+    /* マスコン（力行・惰行・ブレーキ）操作バー */
+    .mascon-bar {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto 4px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .mascon-btn {
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .mascon-btn.active-brake {
+      background: linear-gradient(180deg, #dc2626, #991b1b);
+      border-color: #f87171;
+      color: #fff;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+    }
+
+    .mascon-btn.active-coast {
+      background: linear-gradient(180deg, #475569, #334155);
+      border-color: #94a3b8;
+      color: #fff;
+    }
+
+    .mascon-btn.active-power {
+      background: linear-gradient(180deg, #0284c7, #0369a1);
+      border-color: #38bdf8;
+      color: #fff;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+    }
+
+    /* 種別選択トグル（スタート画面） */
+    .service-select {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .service-option {
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 2px solid #334155;
+      background: #090d16;
+      color: #94a3b8;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .service-option.selected-local {
+      border-color: #34d399;
+      background: rgba(16, 185, 129, 0.15);
+      color: #f8fafc;
+    }
+
+    .service-option.selected-express {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.15);
+      color: #f8fafc;
+    }
+
+    .combo-badge {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f59e0b, #ea580c);
+      color: #fff;
+      font-size: 11px;
+      font-weight: bold;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.6);
+      opacity: 0;
+      transform: scale(0.9);
+      transition: all 0.2s ease;
+    }
+    .combo-badge.active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* 判定ポップアップ文字（進行！加速！ / 急ブレーキ！） */
+    #status-banner {
+      position: absolute;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.8);
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      padding: 6px 20px;
+      border-radius: 12px;
+      pointer-events: none;
+      z-index: 16;
+      opacity: 0;
+      transition: all 0.2s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+      white-space: nowrap;
+    }
+
+    /* 運転台コンソール（下部44%：計器・エネルギーゲージ・英単語クイズ） */
+    #console-deck {
+      position: relative;
+      flex: 0 0 44%;
+      min-height: 270px;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border-top: 4px solid #475569;
+      box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.8);
+      padding: 12px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 20;
+    }
+
+    /* エネルギー（動力）ゲージバー */
+    .gauge-section {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .gauge-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .gauge-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #e2e8f0;
+    }
+
+    .gauge-track {
+      width: 100%;
+      height: 16px;
+      background: #090d16;
+      border-radius: 999px;
+      border: 2px solid #334155;
+      overflow: hidden;
+      padding: 2px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8);
+    }
+
+    .gauge-fill {
+      height: 100%;
+      width: 50%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.7);
+      transition: width 0.25s ease-out, background 0.3s ease;
+    }
+
+    .gauge-fill.warning {
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.7);
+    }
+
+    .gauge-fill.danger {
+      background: linear-gradient(90deg, #ef4444, #f87171);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.9);
+      animation: pulseDanger 0.6s infinite alternate;
+    }
+
+    @keyframes pulseDanger {
+      from { opacity: 0.75; }
+      to { opacity: 1; }
+    }
+
+    /* クイズモニター（英単語表示パネル） */
+    .quiz-panel {
+      width: 100%;
+      max-width: 760px;
+      margin: 6px auto;
+      background: #090d16;
+      border: 2px solid #334155;
+      border-radius: 14px;
+      padding: 10px 16px;
+      text-align: center;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.9);
+      position: relative;
+    }
+
+    .quiz-prompt-label {
+      font-size: 11px;
+      color: #64748b;
+      letter-spacing: 0.12em;
+      margin-bottom: 2px;
+    }
+
+    #word-display {
+      font-size: clamp(26px, 4.5vw, 38px);
+      font-weight: 800;
+      color: #f8fafc;
+      letter-spacing: 0.04em;
+      text-shadow: 0 0 12px rgba(248, 250, 252, 0.25);
+    }
+
+    /* 4択ボタン グリッド */
+    .choices-grid {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .choice-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+      border: 2px solid #475569;
+      border-bottom-width: 4px;
+      border-radius: 12px;
+      color: #f1f5f9;
+      font-size: clamp(14px, 2.2vw, 17px);
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+      text-align: left;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, #3b4c63 0%, #263349 100%);
+      border-color: #38bdf8;
+    }
+
+    .choice-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+
+    .choice-btn:disabled {
+      cursor: default;
+      opacity: 0.85;
+    }
+
+    .key-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #0f172a;
+      border: 1px solid #64748b;
+      color: #38bdf8;
+      font-family: monospace;
+      font-size: 13px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* ボタン正誤エフェクト */
+    .choice-btn.correct-btn {
+      background: linear-gradient(180deg, #059669 0%, #047857 100%) !important;
+      border-color: #34d399 !important;
+      color: #fff !important;
+    }
+
+    .choice-btn.wrong-btn {
+      background: linear-gradient(180deg, #dc2626 0%, #b91c1c 100%) !important;
+      border-color: #f87171 !important;
+      color: #fff !important;
+    }
+
+    /* スタート画面 & リザルト画面モーダル */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.84);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 20px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 460px;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 2px solid #475569;
+      border-radius: 20px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    }
+
+    .modal-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #38bdf8;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      font-size: 26px;
+      font-weight: 900;
+      margin-bottom: 12px;
+      background: linear-gradient(90deg, #f8fafc, #38bdf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .modal-desc {
+      font-size: 14px;
+      line-height: 1.65;
+      color: #cbd5e1;
+      margin-bottom: 20px;
+    }
+
+    .rules-list {
+      text-align: left;
+      background: rgba(9, 13, 22, 0.6);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 22px;
+      font-size: 13px;
+      color: #e2e8f0;
+      line-height: 1.7;
+    }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .stat-box {
+      background: #090d16;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px 6px;
+    }
+
+    .stat-num {
+      font-family: monospace;
+      font-size: 22px;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 15px 24px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.5);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* サウンド切替ボタン */
+    #sound-toggle {
+      pointer-events: auto;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    /* 画面シェイクアニメーション（不正解時） */
+    @keyframes cabShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-8px, 4px); }
+      40% { transform: translate(8px, -4px); }
+      60% { transform: translate(-6px, -3px); }
+      80% { transform: translate(6px, 3px); }
+    }
+
+    .shake-screen {
+      animation: cabShake 0.35s ease-in-out;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 600px) {
+      #windshield-area { flex: 1 1 50%; }
+      #console-deck { flex: 0 0 50%; padding: 10px 12px 12px; }
+      .choices-grid { gap: 8px; }
+      .choice-btn { padding: 10px 10px; }
+      .cab-center-pillar { left: 18%; width: 8px; }
+    }
+  </style>
 </head>
 <body>
-
-<div id="game-wrapper">
-  <header>
-    <div class="title-badge">MAGNET ORBIT</div>
-    <div class="hud-group">
-      <div class="pill" id="stage-label">STAGE 1/5</div>
-      <div class="pill" id="score-label">0 pt</div>
-      <button class="btn-sm active" id="vocab-toggle" onclick="toggleVocab()">英単語: ON</button>
-      <button class="btn-sm" onclick="resetStage()">やり直し</button>
-    </div>
-  </header>
-
-  <div id="canvas-container">
-    <canvas id="gameCanvas"></canvas>
-    <div id="word-banner">
-      <span id="word-en">MAGNET</span>
-      <span id="word-ja">磁石</span>
-      <button class="btn-sm" onclick="speakCurrentWord()">🔊</button>
-    </div>
-
-    <div class="overlay" id="start-overlay">
-      <h1>MAGNET ORBIT</h1>
-      <p><strong>N極(赤)</strong>と<strong>S極(青)</strong>の磁力を操る物理ブロック建築！<br>
-      異なる極は強力に<strong>吸着</strong>して空中に橋を架け、同じ極は<strong>反発</strong>して空中にフワフワ浮遊します。緑の<strong>GOAL</strong>までブロックを繋げよう！</p>
-      <div class="legend">
-        <div class="legend-item"><span class="dot-n"></span>N極 + <span class="dot-s"></span>S極 ＝ 吸着固定</div>
-        <div class="legend-item"><span class="dot-n"></span>N極 + <span class="dot-n"></span>N極 ＝ 空中浮遊</div>
+  <div id="game-wrapper">
+    <!-- 上部：運転席からの前面展望エリア -->
+    <div id="windshield-area">
+      <div class="cab-frame-top">
+        <span>CAB VIEW // SERIES 885-383 PENDULUM EXPRESS</span>
+        <span id="track-alignment-hud" style="color: #38bdf8; font-family: monospace;">CURVE: STRAIGHT // TILT: 0.0°</span>
+        <button id="sound-toggle" type="button" title="効果音のオン/オフ">🔊 SOUND: ON</button>
       </div>
-      <button class="btn-primary" onclick="startGame()">実験開始 (START)</button>
+      <div class="cab-pillar-left"></div>
+      <div class="cab-pillar-right"></div>
+      <div class="cab-center-pillar"></div>
+      <div class="glass-glare"></div>
+
+      <!-- 3D遠近法前面展望キャンバス -->
+      <canvas id="cab-canvas"></canvas>
+
+      <!-- 運転台HUD（速度計・走行距離・コンボ） -->
+      <div class="hud-overlay">
+        <div class="hud-box">
+          <div class="hud-label">SPEED / 速度 <span id="service-tag" style="color:#34d399;font-weight:bold;">[普通]</span></div>
+          <div>
+            <span id="speed-display" class="hud-value">0</span>
+            <span class="hud-unit">km/h</span>
+          </div>
+          <div id="combo-badge" class="combo-badge">0 COMBO!</div>
+        </div>
+
+        <div class="hud-box" style="text-align: center;">
+          <div id="next-station-label" class="hud-label">NEXT STOP / 次の停車駅</div>
+          <div>
+            <span id="next-station-dist" class="hud-value" style="color: #fbbf24;">1.50</span>
+            <span id="next-station-unit" class="hud-unit">km</span>
+          </div>
+          <div id="station-name-hud" style="font-size: 11px; color: #e2e8f0; font-weight: bold;">あおぞら駅</div>
+        </div>
+
+        <div class="hud-box" style="text-align: right;">
+          <div class="hud-label">DISTANCE / 走行距離</div>
+          <div>
+            <span id="distance-display" class="hud-value">0.00</span>
+            <span class="hud-unit">km</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 正誤ステータスバナー -->
+      <div id="status-banner">出発進行！</div>
+
+      <!-- 画面フラッシュオーバーレイ -->
+      <div id="feedback-flash"></div>
     </div>
 
-    <div class="overlay" id="clear-overlay" style="display:none;">
-      <h1 id="clear-title">STAGE CLEAR!</h1>
-      <p id="clear-desc">磁力ネットワークの接続に成功しました！</p>
-      <div id="vocab-review"></div>
-      <br>
-      <button class="btn-primary" id="next-btn" onclick="nextStage()">次のステージへ</button>
+    <!-- 下部：運転台コンソール（エネルギーゲージ＆英単語クイズ） -->
+    <div id="console-deck">
+      <!-- マスコン制御バー（ブレーキ / 惰行 / 力行） -->
+      <div class="mascon-bar">
+        <button type="button" id="btn-brake" class="mascon-btn">🛑 ブレーキ (↓) [省エネ]</button>
+        <button type="button" id="btn-coast" class="mascon-btn active-coast">⚪ 惰行 (N)</button>
+        <button type="button" id="btn-power" class="mascon-btn">⚡ 力行 (↑) [加速]</button>
+      </div>
+
+      <!-- エネルギーゲージ -->
+      <div class="gauge-section">
+        <div class="gauge-header">
+          <div class="gauge-title">
+            <span>⚡</span>
+            <span>TRAIN ENERGY / 動力エネルギー</span>
+          </div>
+          <div id="energy-text" style="font-family: monospace; color: #34d399;">50 / 100</div>
+        </div>
+        <div class="gauge-track">
+          <div id="energy-bar" class="gauge-fill"></div>
+        </div>
+      </div>
+
+      <!-- 英単語モニター -->
+      <div class="quiz-panel">
+        <div class="quiz-prompt-label">SELECT CORRECT MEANING [KEYS: 1 - 4]</div>
+        <div id="word-display">READY</div>
+      </div>
+
+      <!-- 4択ボタン -->
+      <div class="choices-grid" id="choices-container">
+        <button type="button" class="choice-btn" data-index="0"><span class="key-badge">1</span><span class="choice-text">-</span></button>
+        <button type="button" class="choice-btn" data-index="1"><span class="key-badge">2</span><span class="choice-text">-</span></button>
+        <button type="button" class="choice-btn" data-index="2"><span class="key-badge">3</span><span class="choice-text">-</span></button>
+        <button type="button" class="choice-btn" data-index="3"><span class="key-badge">4</span><span class="choice-text">-</span></button>
+      </div>
+    </div>
+
+    <!-- スタート画面モーダル -->
+    <div id="start-modal" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="modal-badge">CAB VIEW VOCABULARY GAME</div>
+        <h1 class="modal-title">前面展望・英単語エクスプレス</h1>
+        <p class="modal-desc">列車種別を選んで出発！力行・ブレーキと英単語クイズを駆使して、停車駅の誤差10m以内を目指そう！</p>
+        <div class="service-select">
+          <div id="select-local" class="service-option selected-local">
+            <div style="font-weight:900; font-size:15px; color:#34d399;">🚃 普通 (LOCAL)</div>
+            <div style="font-size:11px; margin-top:3px;">各駅停車 / 消費エネルギー標準</div>
+          </div>
+          <div id="select-express" class="service-option">
+            <div style="font-weight:900; font-size:15px; color:#fbbf24;">🚄 特急 (EXPRESS)</div>
+            <div style="font-size:11px; margin-top:3px;">小駅を通過 / 消費エネルギー大</div>
+          </div>
+        </div>
+        <div class="rules-list">
+          <div>🟢 <strong>英単語正解 (+20)</strong>：ゲージ回復＆加速！ミスで減点</div>
+          <div>⚡ <strong>力行 / 🛑 ブレーキ</strong>：力行で加速(消費増)、ブレーキで減速(消費減)</div>
+          <div>🚉 <strong>駅停車判定</strong>：停車駅で停止位置の<strong>誤差10m以内</strong>に停まると回復！外すとダメージ</div>
+        </div>
+        <button id="start-btn" type="button" class="primary-btn">出発進行！（ゲームスタート）</button>
+      </div>
+    </div>
+
+    <!-- リザルト画面モーダル -->
+    <div id="gameover-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-badge" style="color: #f87171; border-color: rgba(248,113,113,0.4); background: rgba(248,113,113,0.12);">ENERGY DEPLETED // 列車停止</div>
+        <h2 class="modal-title">運行終了（リザルト）</h2>
+        <p id="result-comment" class="modal-desc">お疲れさまでした！今回の運転記録です。</p>
+        <div class="result-stats">
+          <div class="stat-box">
+            <div id="final-distance" class="stat-num">0.00</div>
+            <div class="stat-lbl">走行距離 (km)</div>
+          </div>
+          <div class="stat-box">
+            <div id="final-correct" class="stat-num">0</div>
+            <div class="stat-lbl">正解数 (問)</div>
+          </div>
+          <div class="stat-box">
+            <div id="final-combo" class="stat-num">0</div>
+            <div class="stat-lbl">最大コンボ</div>
+          </div>
+        </div>
+        <button id="retry-btn" type="button" class="primary-btn">もう一度出発する</button>
+      </div>
     </div>
   </div>
 
-  <div id="controls">
-    <button class="ctrl-btn" onmousedown="moveBlock(-1)" ontouchstart="e=>{e.preventDefault();moveBlock(-1)}">◀<span class="sub">左移動</span></button>
-    <button class="ctrl-btn" onmousedown="rotateBlock()" ontouchstart="e=>{e.preventDefault();rotateBlock()}">↻<span class="sub">回転</span></button>
-    <button class="ctrl-btn flip-btn" onmousedown="flipPolarity()" ontouchstart="e=>{e.preventDefault();flipPolarity()}">N⇄S<span class="sub">極性反転</span></button>
-    <button class="ctrl-btn" onmousedown="dropFast()" ontouchstart="e=>{e.preventDefault();dropFast()}">▼<span class="sub">急降下</span></button>
-    <button class="ctrl-btn" onmousedown="moveBlock(1)" ontouchstart="e=>{e.preventDefault();moveBlock(1)}">▶<span class="sub">右移動</span></button>
-  </div>
-</div>
+  <script>
+    /**
+     * 英単語データ（中学〜高校基礎レベルの重要英単語 36語）
+     */
+    const VOCABULARY_LIST = [
+      { word: "achieve", meaning: "達成する" },
+      { word: "environment", meaning: "環境" },
+      { word: "improve", meaning: "改善する" },
+      { word: "encourage", meaning: "励ます" },
+      { word: "ancient", meaning: "古代の" },
+      { word: "tradition", meaning: "伝統" },
+      { word: "discover", meaning: "発見する" },
+      { word: "necessary", meaning: "必要な" },
+      { word: "experience", meaning: "経験" },
+      { word: "knowledge", meaning: "知識" },
+      { word: "protect", meaning: "保護する" },
+      { word: "reduce", meaning: "減らす" },
+      { word: "develop", meaning: "発展させる" },
+      { word: "imagine", meaning: "想像する" },
+      { word: "prepare", meaning: "準備する" },
+      { word: "provide", meaning: "提供する" },
+      { word: "include", meaning: "含む" },
+      { word: "produce", meaning: "生産する" },
+      { word: "explain", meaning: "説明する" },
+      { word: "continue", meaning: "続ける" },
+      { word: "consider", meaning: "よく考える" },
+      { word: "suggest", meaning: "提案する" },
+      { word: "recognize", meaning: "認識する" },
+      { word: "opportunity", meaning: "機会" },
+      { word: "technology", meaning: "科学技術" },
+      { word: "population", meaning: "人口" },
+      { word: "education", meaning: "教育" },
+      { word: "government", meaning: "政府" },
+      { word: "culture", meaning: "文化" },
+      { word: "society", meaning: "社会" },
+      { word: "average", meaning: "平均の" },
+      { word: "modern", meaning: "現代の" },
+      { word: "various", meaning: "さまざまな" },
+      { word: "similar", meaning: "似ている" },
+      { word: "valuable", meaning: "貴重な" },
+      { word: "patient", meaning: "我慢強い／患者" }
+    ];
 
-<script>
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
+    /**
+     * Web Audio API による鉄道サウンドエフェクト生成クラス
+     */
+    class TrainSoundFX {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
 
-// 効果音 (Web Audio API)
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-function playTone(freq, type, duration, vol=0.12) {
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-  osc.connect(gain); gain.connect(audioCtx.destination);
-  osc.start(); osc.stop(audioCtx.currentTime + duration);
-}
-function sfxSnap() { playTone(520, 'triangle', 0.14, 0.18); setTimeout(()=>playTone(780, 'sine', 0.12, 0.14), 50); }
-function sfxRepel() { playTone(160, 'sawtooth', 0.18, 0.08); }
-function sfxFlip() { playTone(640, 'sine', 0.09, 0.12); }
-function sfxClear() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 'triangle', 0.25, 0.16), i * 90)); }
-
-// 英単語データ
-const VOCAB_LIST = [
-  { en: "ATTRACT", ja: "引きつける" },
-  { en: "REPEL", ja: "反発する" },
-  { en: "GRAVITY", ja: "重力" },
-  { en: "ORBIT", ja: "軌道" },
-  { en: "BALANCE", ja: "均衡・バランス" },
-  { en: "FLOAT", ja: "浮かぶ" },
-  { en: "CONNECT", ja: "繋ぐ・接続する" },
-  { en: "ENERGY", ja: "エネルギー" },
-  { en: "POLARITY", ja: "極性" },
-  { en: "STRUCTURE", ja: "構造物" },
-  { en: "SUSPEND", ja: "吊るす・浮遊させる" },
-  { en: "MAGNETIC", ja: "磁気の" }
-];
-let vocabEnabled = true;
-let learnedWords = [];
-let currentWord = VOCAB_LIST[0];
-
-function toggleVocab() {
-  vocabEnabled = !vocabEnabled;
-  const btn = document.getElementById('vocab-toggle');
-  btn.textContent = vocabEnabled ? '英単語: ON' : '英単語: OFF';
-  btn.classList.toggle('active', vocabEnabled);
-  document.getElementById('word-banner').style.display = (vocabEnabled && gameRunning) ? 'flex' : 'none';
-}
-
-function speakCurrentWord() {
-  if (!vocabEnabled || !('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(currentWord.en);
-  u.lang = 'en-US'; u.rate = 0.95;
-  window.speechSynthesis.speak(u);
-}
-
-// ゲーム定数・ステージ定義
-let W = 400, H = 600;
-const BLOCK_SIZE = 32;
-let stageIdx = 0;
-let score = 0;
-let gameRunning = false;
-
-// ステージデータ (anchors: 固定磁石 {x, y, w, h, pol}, goal: {x, y, w, h})
-const STAGES = [
-  {
-    name: "STAGE 1: 磁力吸着の基本",
-    desc: "壁のS極(青)にN極(赤)を吸着させて横へ橋を伸ばし、GOALへ到達しよう！",
-    anchors: [
-      { x: 0.15, y: 0.55, w: 64, h: 32, pol: 'S' },
-      { x: 0.45, y: 0.75, w: 96, h: 32, pol: 'N' }
-    ],
-    goal: { x: 0.72, y: 0.42, w: 68, h: 48 }
-  },
-  {
-    name: "STAGE 2: 反発ホバリング",
-    desc: "床のN極に同じN極を近づけると反発して空中に浮きます！浮いたブロックを足場にしよう。",
-    anchors: [
-      { x: 0.25, y: 0.85, w: 160, h: 28, pol: 'N' }
-    ],
-    goal: { x: 0.35, y: 0.45, w: 72, h: 46 }
-  },
-  {
-    name: "STAGE 3: 天井サスペンション",
-    desc: "空中のN極アンカーにS極をぶら下げて逆さ吊りの足場を作ろう！",
-    anchors: [
-      { x: 0.35, y: 0.26, w: 96, h: 28, pol: 'N' },
-      { x: 0.70, y: 0.65, w: 64, h: 28, pol: 'S' }
-    ],
-    goal: { x: 0.12, y: 0.38, w: 68, h: 48 }
-  },
-  {
-    name: "STAGE 4: 磁気ツインゲート",
-    desc: "左右の反発フィールドを抜けて中央上空のGOALを目指せ！",
-    anchors: [
-      { x: 0.12, y: 0.65, w: 64, h: 64, pol: 'N' },
-      { x: 0.72, y: 0.65, w: 64, h: 64, pol: 'S' },
-      { x: 0.42, y: 0.86, w: 64, h: 26, pol: 'N' }
-    ],
-    goal: { x: 0.41, y: 0.30, w: 72, h: 46 }
-  },
-  {
-    name: "STAGE 5: マグネット・マスター",
-    desc: "吸着と反発をフル活用して高所のGOALゲートを攻略しよう！",
-    anchors: [
-      { x: 0.15, y: 0.82, w: 64, h: 28, pol: 'S' },
-      { x: 0.65, y: 0.82, w: 64, h: 28, pol: 'N' },
-      { x: 0.42, y: 0.54, w: 64, h: 28, pol: 'S' }
-    ],
-    goal: { x: 0.75, y: 0.25, w: 70, h: 46 }
-  }
-];
-
-const SHAPES = [
-  [[0,0],[1,0]],           // 2連バー
-  [[0,0],[1,0],[2,0]],     // 3連バー
-  [[0,0],[1,0],[0,1],[1,1]], // 2x2スクエア
-  [[0,0],[0,1],[1,1]],     // L字ミニ
-  [[0,0],[1,0],[1,1]]      // 逆L字ミニ
-];
-
-let anchors = [];
-let goal = {};
-let placedBlocks = []; // { cells: [{dx, dy}], x, y, pol, fixed, vy, word }
-let activeBlock = null;
-let particles = [];
-let fieldLines = [];
-let repelCooldown = 0;
-
-function resizeCanvas() {
-  const rect = document.getElementById('canvas-container').getBoundingClientRect();
-  W = canvas.width = rect.width;
-  H = canvas.height = rect.height;
-}
-window.addEventListener('resize', () => { resizeCanvas(); if(gameRunning) initStage(stageIdx); });
-
-function initStage(idx) {
-  resizeCanvas();
-  const st = STAGES[idx % STAGES.length];
-  document.getElementById('stage-label').textContent = `STAGE ${(idx % STAGES.length) + 1}/${STAGES.length}`;
-  anchors = st.anchors.map(a => ({
-    x: a.x * W, y: a.y * H, w: a.w, h: a.h, pol: a.pol
-  }));
-  goal = {
-    x: st.goal.x * W, y: st.goal.y * H, w: st.goal.w, h: st.goal.h
-  };
-  placedBlocks = [];
-  particles = [];
-  spawnBlock();
-}
-
-function spawnBlock() {
-  const shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
-  const pol = Math.random() < 0.5 ? 'N' : 'S';
-  currentWord = VOCAB_LIST[Math.floor(Math.random() * VOCAB_LIST.length)];
-  if (!learnedWords.some(w => w.en === currentWord.en)) learnedWords.push(currentWord);
-
-  document.getElementById('word-en').textContent = currentWord.en;
-  document.getElementById('word-ja').textContent = currentWord.ja;
-  document.getElementById('word-banner').style.display = vocabEnabled ? 'flex' : 'none';
-  if (vocabEnabled) speakCurrentWord();
-
-  activeBlock = {
-    cells: shape.map(c => ({ dx: c[0], dy: c[1] })),
-    x: Math.floor(W / 2 - BLOCK_SIZE),
-    y: 48,
-    vx: 0,
-    vy: 1.4,
-    pol: pol,
-    fixed: false,
-    word: currentWord
-  };
-}
-
-function startGame() {
-  document.getElementById('start-overlay').style.display = 'none';
-  score = 0; stageIdx = 0; learnedWords = [];
-  updateScore(0);
-  gameRunning = true;
-  initStage(stageIdx);
-  requestAnimationFrame(loop);
-}
-
-function resetStage() {
-  if (!gameRunning) return;
-  initStage(stageIdx);
-}
-
-function nextStage() {
-  document.getElementById('clear-overlay').style.display = 'none';
-  stageIdx++;
-  gameRunning = true;
-  initStage(stageIdx);
-}
-
-function updateScore(add) {
-  score += add;
-  document.getElementById('score-label').textContent = `${score} pt`;
-}
-
-// プレイヤー操作
-function moveBlock(dir) {
-  if (!activeBlock || !gameRunning) return;
-  const nx = activeBlock.x + dir * 24;
-  if (nx >= 8 && nx + getBlockBounds(activeBlock).w <= W - 8) {
-    activeBlock.x = nx;
-  }
-}
-
-function rotateBlock() {
-  if (!activeBlock || !gameRunning) return;
-  const rotated = activeBlock.cells.map(c => ({ dx: -c.dy, dy: c.dx }));
-  const minX = Math.min(...rotated.map(c => c.dx));
-  const minY = Math.min(...rotated.map(c => c.dy));
-  activeBlock.cells = rotated.map(c => ({ dx: c.dx - minX, dy: c.dy - minY }));
-  // 画面端はみ出し補正
-  const b = getBlockBounds(activeBlock);
-  if (activeBlock.x + b.w > W - 8) activeBlock.x = W - 8 - b.w;
-  sfxFlip();
-}
-
-function flipPolarity() {
-  if (!activeBlock || !gameRunning) return;
-  activeBlock.pol = activeBlock.pol === 'N' ? 'S' : 'N';
-  sfxFlip();
-  spawnParticles(activeBlock.x + 20, activeBlock.y + 20, activeBlock.pol === 'N' ? '#ff2a5f' : '#00d2ff', 8);
-}
-
-function dropFast() {
-  if (!activeBlock || !gameRunning) return;
-  activeBlock.vy = Math.max(activeBlock.vy, 6.5);
-}
-
-window.addEventListener('keydown', e => {
-  if (!gameRunning) return;
-  if (e.key === 'ArrowLeft' || e.key === 'a') moveBlock(-1);
-  if (e.key === 'ArrowRight' || e.key === 'd') moveBlock(1);
-  if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') { e.preventDefault(); rotateBlock(); }
-  if (e.key === 'e' || e.key === 'Shift') flipPolarity();
-  if (e.key === 'ArrowDown' || e.key === 's') dropFast();
-});
-
-function getBlockBounds(blk) {
-  let maxX = 0, maxY = 0;
-  blk.cells.forEach(c => {
-    if ((c.dx + 1) * BLOCK_SIZE > maxX) maxX = (c.dx + 1) * BLOCK_SIZE;
-    if ((c.dy + 1) * BLOCK_SIZE > maxY) maxY = (c.dy + 1) * BLOCK_SIZE;
-  });
-  return { w: maxX, h: maxY };
-}
-
-function getCellRects(blk) {
-  return blk.cells.map(c => ({
-    x: blk.x + c.dx * BLOCK_SIZE,
-    y: blk.y + c.dy * BLOCK_SIZE,
-    w: BLOCK_SIZE,
-    h: BLOCK_SIZE,
-    pol: blk.pol
-  }));
-}
-
-function rectsOverlap(a, b, pad = 0) {
-  return a.x - pad < b.x + b.w && a.x + a.w + pad > b.x &&
-         a.y - pad < b.y + b.h && a.y + a.h + pad > b.y;
-}
-
-function spawnParticles(x, y, color, count = 12) {
-  for (let i = 0; i < count; i++) {
-    const ang = Math.random() * Math.PI * 2;
-    const spd = 1 + Math.random() * 3;
-    particles.push({
-      x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-      life: 1.0, color
-    });
-  }
-}
-
-function updatePhysics() {
-  fieldLines = [];
-  if (repelCooldown > 0) repelCooldown--;
-
-  // 浮遊中の既配置ブロックの微振動＆反発維持
-  placedBlocks.forEach(blk => {
-    if (!blk.fixed) {
-      // 反発浮遊状態: ゆっくりホバリングしながら安定
-      blk.vy += 0.18; // 重力
-      const magnets = [...anchors, ...placedBlocks.filter(p => p !== blk).flatMap(getCellRects)];
-      const myRects = getCellRects(blk);
-      let repelled = false;
-
-      myRects.forEach(mr => {
-        magnets.forEach(tg => {
-          const cx1 = mr.x + mr.w/2, cy1 = mr.y + mr.h/2;
-          const cx2 = tg.x + tg.w/2, cy2 = tg.y + tg.h/2;
-          const dist = Math.hypot(cx1 - cx2, cy1 - cy2);
-          if (dist < 110 && mr.pol === tg.pol) {
-            const force = (110 - dist) / 110 * 0.42;
-            blk.vy -= force;
-            repelled = true;
-            fieldLines.push({ x1: cx1, y1: cy1, x2: cx2, y2: cy2, type: 'repel', pol: mr.pol });
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
           }
-        });
-      });
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      }
 
-      blk.vy *= 0.88; // 減衰
-      blk.y += blk.vy;
-      if (blk.y + getBlockBounds(blk).h >= H - 6) {
-        blk.y = H - 6 - getBlockBounds(blk).h;
-        blk.fixed = true;
+      toggle() {
+        this.enabled = !this.enabled;
+        return this.enabled;
+      }
+
+      // 出発時の警笛（タイフォン和音）
+      playHorn() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const freqs = [311.13, 392.00]; // Eb4 + G4
+        freqs.forEach((f) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(f, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.06, now + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.78);
+        });
+      }
+
+      // 正解時の加速チャイム
+      playCorrect(combo = 1) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const baseFreq = 523.25 * Math.pow(1.05, Math.min(combo, 10)); // C5からコンボで上昇
+        [baseFreq, baseFreq * 1.25].forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(f, now + idx * 0.07);
+
+          gain.gain.setValueAtTime(0.08, now + idx * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.07 + 0.25);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.07);
+          osc.stop(now + idx * 0.07 + 0.26);
+        });
+      }
+
+      // 不正解時のブレーキ警告ブザー
+      playWrong() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(145, now);
+        osc.frequency.linearRampToValueAtTime(95, now + 0.35);
+
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      }
+
+      // レールの継ぎ目音（ガタン・ゴトン）
+      playRailJoint(intensity = 0.5) {
+        if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
+        const now = this.ctx.currentTime;
+        const vol = Math.min(0.05, 0.015 + intensity * 0.03);
+
+        [0, 0.11].forEach((offset) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(75, now + offset);
+          osc.frequency.exponentialRampToValueAtTime(32, now + offset + 0.06);
+
+          gain.gain.setValueAtTime(vol, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.07);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.08);
+        });
       }
     }
-  });
 
-  if (!activeBlock) return;
+    /**
+     * ゲームメイン制御＆Three.js フル3D前面展望レンダラー
+     */
+    class CabViewVocabGame {
+      constructor() {
+        // DOM要素の取得
+        this.canvas = document.getElementById("cab-canvas");
+        this.wrapper = document.getElementById("game-wrapper");
+        this.speedDisplay = document.getElementById("speed-display");
+        this.distanceDisplay = document.getElementById("distance-display");
+        this.comboBadge = document.getElementById("combo-badge");
+        this.energyBar = document.getElementById("energy-bar");
+        this.energyText = document.getElementById("energy-text");
+        this.wordDisplay = document.getElementById("word-display");
+        this.choiceButtons = Array.from(document.querySelectorAll(".choice-btn"));
+        this.statusBanner = document.getElementById("status-banner");
+        this.feedbackFlash = document.getElementById("feedback-flash");
 
-  // アクティブブロックの移動と磁力計算
-  activeBlock.vy = Math.min(activeBlock.vy + 0.04, 7.0);
-  const myRects = getCellRects(activeBlock);
-  const allTargets = [
-    ...anchors,
-    ...placedBlocks.flatMap(getCellRects)
-  ];
+        this.startModal = document.getElementById("start-modal");
+        this.gameoverModal = document.getElementById("gameover-modal");
+        this.sound = new TrainSoundFX();
 
-  let snapped = false;
-  let hovering = false;
+        // ゲーム状態
+        this.state = "start"; // "start" | "playing" | "gameover"
+        this.serviceType = "local"; // "local" (普通) | "express" (特急)
+        this.throttleMode = "coast"; // "brake" | "coast" | "power"
+        this.energy = 50;
+        this.maxEnergy = 100;
+        this.speed = 0;        // km/h
+        this.targetSpeed = 0;  // 目標速度
+        this.distance = 0;     // km
+        this.combo = 0;
+        this.maxCombo = 0;
+        this.correctCount = 0;
 
-  for (const mr of myRects) {
-    for (const tg of allTargets) {
-      const cx1 = mr.x + mr.w/2, cy1 = mr.y + mr.h/2;
-      const cx2 = tg.x + tg.w/2, cy2 = tg.y + tg.h/2;
-      const dx = cx2 - cx1, dy = cy2 - cy1;
-      const dist = Math.hypot(dx, dy);
+        // 駅・停車位置管理
+        this.stationInterval = 1500; // 1.5kmごとに駅が存在
+        this.stationNames = ["あおぞら駅", "みどり台駅", "中央公園駅", "海浜ニュータウン駅", "赤鉄橋駅", "山の手温泉駅", "港町ターミナル駅", "星見ヶ丘駅"];
+        this.nextStationIndex = 1; // 1番目(1500m)からスタート
+        this.stationHandled = false;
+        this.stationStopTimer = 0;
 
-      // 磁力圏内 (120px)
-      if (dist < 120) {
-        if (mr.pol !== tg.pol) {
-          // 異極：引き寄せ（吸着）
-          fieldLines.push({ x1: cx1, y1: cy1, x2: cx2, y2: cy2, type: 'attract' });
-          activeBlock.x += (dx / dist) * 1.1;
-          activeBlock.y += (dy / dist) * 0.9;
+        // 3D空間進行パラメータ
+        this.worldZ = 0;            // 走行距離（メートル単位相当）
+        this.jointAccumulator = 0;  // レールジョイント音タイミング用
+        this.currentCurve = 0;      // 現在の曲率
+        this.currentCant = 0;       // 現在の軌道カント角（ラジアン）
+        this.pendulumTilt = 0;      // 振り子式車体の能動傾斜角（ラジアン）
 
-          // 接触判定（吸着固定！）
-          if (rectsOverlap(mr, tg, 4)) {
-            snapped = true;
-            break;
+        // Three.js 3Dオブジェクト群
+        this.scene = null;
+        this.camera = null;
+        this.renderer = null;
+        this.trackGroup = null;
+        this.sleepers = [];
+        this.gantries = [];
+        this.trees = [];
+        this.buildings = [];
+        this.bridgeTrusses = [];
+        this.clouds = [];
+        this.stationGroup = null;
+        this.waterMesh = null;
+        this.groundMesh = null;
+        this.hemiLight = null;
+        this.dirLight = null;
+        this.currentBiome = "forest";
+        this.speedParticles = null;
+
+        this.viewDepth = 180;
+        this.trackSegments = 90;
+
+        this.initThreeScene();
+        this.bindEvents();
+        this.resizeCanvas();
+        window.addEventListener("resize", () => this.resizeCanvas());
+
+        this.lastTime = performance.now();
+        requestAnimationFrame((t) => this.loop(t));
+      }
+
+      /**
+       * Three.js 3Dシーンの初期化
+       */
+      initThreeScene() {
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x7dd3fc);
+        this.scene.fog = new THREE.Fog(0xbae6fd, 45, 175);
+
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        const aspect = (rect.width || window.innerWidth) / (rect.height || window.innerHeight * 0.56);
+        this.camera = new THREE.PerspectiveCamera(58, aspect, 0.1, 350);
+        this.camera.position.set(0, 2.35, 0);
+
+        this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true });
+        this.renderer.setSize(rect.width || window.innerWidth, rect.height || window.innerHeight * 0.56, false);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+        // 太陽光＆環境光ライティング
+        this.hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x3f6212, 0.95);
+        this.scene.add(this.hemiLight);
+
+        this.dirLight = new THREE.DirectionalLight(0xffffff, 1.45);
+        this.dirLight.position.set(28, 55, -35);
+        this.scene.add(this.dirLight);
+
+        // レール金属光沢用のプロシージャル環境反射マップ（空の明暗と太陽の強いハイライトを焼き込み）
+        const envCanvas = document.createElement("canvas");
+        envCanvas.width = 256;
+        envCanvas.height = 128;
+        const eCtx = envCanvas.getContext("2d");
+        const skyGrad = eCtx.createLinearGradient(0, 0, 0, 128);
+        skyGrad.addColorStop(0.0, "#ffffff");
+        skyGrad.addColorStop(0.28, "#bae6fd");
+        skyGrad.addColorStop(0.48, "#f8fafc");
+        skyGrad.addColorStop(0.52, "#334155");
+        skyGrad.addColorStop(1.0, "#0f172a");
+        eCtx.fillStyle = skyGrad;
+        eCtx.fillRect(0, 0, 256, 128);
+        // 太陽光の強烈なスペキュラ反射帯
+        eCtx.fillStyle = "rgba(255, 255, 255, 0.95)";
+        eCtx.fillRect(0, 22, 256, 14);
+        const railEnvMap = new THREE.CanvasTexture(envCanvas);
+        railEnvMap.mapping = THREE.EquirectangularReflectionMapping;
+
+        // 1. 3D大地（エリアに応じて色が変化するフィールド）
+        const groundGeo = new THREE.PlaneGeometry(1200, 1200);
+        const groundMat = new THREE.MeshLambertMaterial({ color: 0x3f6212 });
+        this.groundMesh = new THREE.Mesh(groundGeo, groundMat);
+        this.groundMesh.rotation.x = -Math.PI / 2;
+        this.groundMesh.position.set(0, -0.25, -200);
+        this.scene.add(this.groundMesh);
+
+        // 海・川用の水面メッシュ（海岸エリア・鉄橋エリアで出現）
+        const waterGeo = new THREE.PlaneGeometry(1200, 1200);
+        const waterMat = new THREE.MeshPhongMaterial({
+          color: 0x0284c7,
+          shininess: 85,
+          transparent: true,
+          opacity: 0.92
+        });
+        this.waterMesh = new THREE.Mesh(waterGeo, waterMat);
+        this.waterMesh.rotation.x = -Math.PI / 2;
+        this.waterMesh.position.set(320, -0.18, -200);
+        this.waterMesh.visible = false;
+        this.scene.add(this.waterMesh);
+
+        // 2. 遠景の山並み（3Dコーン・プリズム群）
+        const mountainMat = new THREE.MeshLambertMaterial({ color: 0x1e3a8a });
+        const mountainSnowMat = new THREE.MeshLambertMaterial({ color: 0xf8fafc });
+        for (let i = 0; i < 16; i++) {
+          const angle = -0.85 + (i / 15) * 1.7;
+          const dist = 210 + (i % 3) * 28;
+          const h = 38 + (i % 4) * 18;
+          const r = 42 + (i % 3) * 16;
+          const mGeo = new THREE.ConeGeometry(r, h, 6);
+          const mMesh = new THREE.Mesh(mGeo, i % 3 === 0 ? mountainSnowMat : mountainMat);
+          mMesh.position.set(Math.sin(angle) * dist, h * 0.42 - 2, -Math.cos(angle) * dist);
+          this.scene.add(mMesh);
+        }
+
+        // 3. 空の3D雲
+        const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.88 });
+        const cloudGeo = new THREE.DodecahedronGeometry(6.5, 1);
+        for (let i = 0; i < 14; i++) {
+          const cloud = new THREE.Group();
+          for (let j = 0; j < 3; j++) {
+            const puff = new THREE.Mesh(cloudGeo, cloudMat);
+            puff.position.set((j - 1) * 5.2, (j % 2) * 1.5, (j % 2) * 2.2);
+            puff.scale.set(1.2, 0.55, 0.9);
+            cloud.add(puff);
           }
-        } else {
-          // 同極：反発（斥力）
-          fieldLines.push({ x1: cx1, y1: cy1, x2: cx2, y2: cy2, type: 'repel', pol: mr.pol });
-          const push = (120 - dist) / 120;
-          activeBlock.vy -= push * 0.55;
-          activeBlock.x -= (dx / dist) * push * 1.2;
-          if (repelCooldown === 0) { sfxRepel(); repelCooldown = 25; }
+          cloud.position.set(-140 + i * 24, 38 + (i % 4) * 7, -90 - (i % 5) * 22);
+          this.scene.add(cloud);
+          this.clouds.push(cloud);
+        }
 
-          // 反発力が重力と釣り合ってほぼ停止したら「空中浮遊ブロック」として定着
-          if (Math.abs(activeBlock.vy) < 0.35 && push > 0.45) {
-            hovering = true;
+        // 4. 動的3Dバラスト道床・左右レール・トロリ線のバッファジオメトリ構築
+        const segs = this.trackSegments;
+
+        // 茶色い砕石（バラスト）用プロシージャルテクスチャ生成
+        const ballastCanvas = document.createElement("canvas");
+        ballastCanvas.width = 256;
+        ballastCanvas.height = 256;
+        const bCtx = ballastCanvas.getContext("2d");
+        bCtx.fillStyle = "#5c4033"; // ベースとなる茶褐色の砕石色
+        bCtx.fillRect(0, 0, 256, 256);
+        const stoneColors = ["#4a3222", "#6f4e37", "#7c5841", "#3e2718", "#8b6950", "#523828"];
+        for (let i = 0; i < 2400; i++) {
+          bCtx.fillStyle = stoneColors[i % stoneColors.length];
+          const sx = Math.random() * 256;
+          const sy = Math.random() * 256;
+          const sw = 2 + Math.random() * 4;
+          const sh = 2 + Math.random() * 4;
+          bCtx.fillRect(sx, sy, sw, sh);
+        }
+        const ballastTex = new THREE.CanvasTexture(ballastCanvas);
+        ballastTex.wrapS = THREE.RepeatWrapping;
+        ballastTex.wrapT = THREE.RepeatWrapping;
+        ballastTex.repeat.set(6, 90);
+        this.ballastTex = ballastTex;
+
+        // バラスト道床（UV座標付き）
+        this.ballastGeo = new THREE.BufferGeometry();
+        const ballastVerts = new Float32Array((segs + 1) * 2 * 3);
+        const ballastUvs = new Float32Array((segs + 1) * 2 * 2);
+        const ballastIndices = [];
+        for (let i = 0; i <= segs; i++) {
+          const v = (i / segs) * 45;
+          ballastUvs[i * 4 + 0] = 0;
+          ballastUvs[i * 4 + 1] = v;
+          ballastUvs[i * 4 + 2] = 1;
+          ballastUvs[i * 4 + 3] = v;
+        }
+        for (let i = 0; i < segs; i++) {
+          const a = i * 2, b = i * 2 + 1, c = (i + 1) * 2, d = (i + 1) * 2 + 1;
+          ballastIndices.push(a, c, b, b, c, d);
+        }
+        this.ballastGeo.setAttribute("position", new THREE.BufferAttribute(ballastVerts, 3));
+        this.ballastGeo.setAttribute("uv", new THREE.BufferAttribute(ballastUvs, 2));
+        this.ballastGeo.setIndex(ballastIndices);
+        const ballastMat = new THREE.MeshLambertMaterial({
+          map: ballastTex,
+          color: 0xd6b89c,
+          side: THREE.DoubleSide
+        });
+        this.scene.add(new THREE.Mesh(this.ballastGeo, ballastMat));
+
+        // 左右の立体レール構築ヘルパー
+        const buildRailGeo = () => {
+          const geo = new THREE.BufferGeometry();
+          const verts = new Float32Array((segs + 1) * 4 * 3);
+          const colors = new Float32Array((segs + 1) * 4 * 3);
+          const indices = [];
+          for (let i = 0; i <= segs; i++) {
+            const cBase = i * 12;
+            // 側面（左下・右下）は重厚なダークスチール色、上面（左上・右上）は磨かれた銀色の鉄踏面
+            colors[cBase + 0] = 0.28; colors[cBase + 1] = 0.31; colors[cBase + 2] = 0.35;
+            colors[cBase + 3] = 0.95; colors[cBase + 4] = 0.97; colors[cBase + 5] = 1.00;
+            colors[cBase + 6] = 0.95; colors[cBase + 7] = 0.97; colors[cBase + 8] = 1.00;
+            colors[cBase + 9] = 0.28; colors[cBase + 10] = 0.31; colors[cBase + 11] = 0.35;
+          }
+          for (let i = 0; i < segs; i++) {
+            const base = i * 4;
+            const next = (i + 1) * 4;
+            // 左側面・上面・右側面
+            indices.push(base + 0, next + 0, base + 1, base + 1, next + 0, next + 1);
+            indices.push(base + 1, next + 1, base + 2, base + 2, next + 1, next + 2);
+            indices.push(base + 2, next + 2, base + 3, base + 3, next + 2, next + 3);
+          }
+          geo.setAttribute("position", new THREE.BufferAttribute(verts, 3));
+          geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+          geo.setIndex(indices);
+          return geo;
+        };
+        // 鉄製レールマテリアル（環境反射マップ＋鏡面スペキュラによる強い金属光沢）
+        const railMat = new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          color: 0xffffff,
+          envMap: railEnvMap,
+          envMapIntensity: 1.85,
+          metalness: 0.96,
+          roughness: 0.11
+        });
+        this.leftRailGeo = buildRailGeo();
+        this.rightRailGeo = buildRailGeo();
+        this.scene.add(new THREE.Mesh(this.leftRailGeo, railMat));
+        this.scene.add(new THREE.Mesh(this.rightRailGeo, railMat));
+
+        // トロリ線（架線）
+        this.trolleyWireGeo = new THREE.BufferGeometry();
+        const wireVerts = new Float32Array((segs + 1) * 2 * 3);
+        this.trolleyWireGeo.setAttribute("position", new THREE.BufferAttribute(wireVerts, 3));
+        this.trolleyWireGeo.setIndex(ballastIndices);
+        const wireMat = new THREE.MeshBasicMaterial({ color: 0x1e293b, side: THREE.DoubleSide });
+        this.scene.add(new THREE.Mesh(this.trolleyWireGeo, wireMat));
+
+        // 5. 3D 木枕木＋レール締結プレート群（日本の在来線らしい木の色・重厚サイズ）
+        const sleeperGeo = new THREE.BoxGeometry(2.35, 0.22, 0.42);
+        const sleeperMat = new THREE.MeshLambertMaterial({ color: 0x6b4423 }); // 木の色（クレオソート木材ブラウン）
+        const plateGeo = new THREE.BoxGeometry(0.38, 0.09, 0.46);
+        const plateMat = new THREE.MeshLambertMaterial({ color: 0x1c1917 });
+
+        // 日本の在来線（狭軌 1067mm）を参考にした引き締まった軌間バランス
+        this.gaugeHalf = 0.56;
+
+        const sleeperCount = 95;
+        for (let i = 0; i < sleeperCount; i++) {
+          const group = new THREE.Group();
+          const sleeperMesh = new THREE.Mesh(sleeperGeo, sleeperMat);
+          // 木目の色合いを1本ずつわずかに変えてリアルな在来線枕木を表現
+          const woodTone = i % 3 === 0 ? 0x5c3a21 : (i % 3 === 1 ? 0x734b28 : 0x654022);
+          sleeperMesh.material = new THREE.MeshLambertMaterial({ color: woodTone });
+          group.add(sleeperMesh);
+
+          // 左右のレール締結装置（ベースプレート）
+          const leftPlate = new THREE.Mesh(plateGeo, plateMat);
+          leftPlate.position.set(-this.gaugeHalf, 0.13, 0);
+          group.add(leftPlate);
+
+          const rightPlate = new THREE.Mesh(plateGeo, plateMat);
+          rightPlate.position.set(this.gaugeHalf, 0.13, 0);
+          group.add(rightPlate);
+
+          group.userData.baseZ = -i * (this.viewDepth / sleeperCount);
+          this.scene.add(group);
+          this.sleepers.push(group);
+        }
+
+        // 6. 3D門型架線柱（トラスビーム付きガントリー）
+        const gantryMat = new THREE.MeshStandardMaterial({
+          color: 0x64748b,
+          metalness: 0.5,
+          roughness: 0.5
+        });
+        const postGeo = new THREE.BoxGeometry(0.26, 6.2, 0.26);
+        const topBeamGeo = new THREE.BoxGeometry(7.2, 0.24, 0.24);
+        const subBeamGeo = new THREE.BoxGeometry(7.2, 0.14, 0.14);
+
+        const gantryCount = 8;
+        for (let i = 0; i < gantryCount; i++) {
+          const gantry = new THREE.Group();
+          const leftPost = new THREE.Mesh(postGeo, gantryMat);
+          leftPost.position.set(-3.5, 3.0, 0);
+          gantry.add(leftPost);
+
+          const rightPost = new THREE.Mesh(postGeo, gantryMat);
+          rightPost.position.set(3.5, 3.0, 0);
+          gantry.add(rightPost);
+
+          const topBeam = new THREE.Mesh(topBeamGeo, gantryMat);
+          topBeam.position.set(0, 6.0, 0);
+          gantry.add(topBeam);
+
+          const subBeam = new THREE.Mesh(subBeamGeo, gantryMat);
+          subBeam.position.set(0, 5.2, 0);
+          gantry.add(subBeam);
+
+          gantry.userData.baseZ = -i * (this.viewDepth / gantryCount);
+          this.scene.add(gantry);
+          this.gantries.push(gantry);
+        }
+
+        // 7. 沿線の3D樹木（森林・草原エリア用）
+        const trunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 2.2, 6);
+        const trunkMat = new THREE.MeshLambertMaterial({ color: 0x451a03 });
+        const pineGeo = new THREE.ConeGeometry(1.6, 4.8, 7);
+        const pineMat = new THREE.MeshLambertMaterial({ color: 0x14532d });
+        const leafGeo = new THREE.DodecahedronGeometry(1.7, 1);
+        const leafMat = new THREE.MeshLambertMaterial({ color: 0x166534 });
+
+        const treeCount = 46;
+        for (let i = 0; i < treeCount; i++) {
+          const tree = new THREE.Group();
+          const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+          trunk.position.y = 1.0;
+          tree.add(trunk);
+
+          if (i % 3 === 0) {
+            const crown = new THREE.Mesh(pineGeo, pineMat);
+            crown.position.y = 4.0;
+            tree.add(crown);
+          } else {
+            const crown = new THREE.Mesh(leafGeo, leafMat);
+            crown.position.y = 3.2;
+            tree.add(crown);
+          }
+
+          const side = i % 2 === 0 ? -1 : 1;
+          const lateralOffset = side * (6.8 + (i % 7) * 3.2);
+          const scale = 0.8 + (i % 4) * 0.25;
+          tree.scale.set(scale, scale, scale);
+          tree.userData = {
+            baseZ: -i * (this.viewDepth / treeCount),
+            lateralOffset,
+            side
+          };
+          this.scene.add(tree);
+          this.trees.push(tree);
+        }
+
+        // 7B. 沿線の3Dビル・住宅群（市街地エリア用）
+        const buildingColors = [0x94a3b8, 0xcbd5e1, 0x64748b, 0xe2e8f0, 0x475569];
+        const buildingCount = 34;
+        for (let i = 0; i < buildingCount; i++) {
+          const w = 3.5 + (i % 4) * 1.8;
+          const h = 5.5 + (i % 6) * 4.2;
+          const d = 4.0 + (i % 3) * 2.0;
+          const bGeo = new THREE.BoxGeometry(w, h, d);
+          const bMat = new THREE.MeshLambertMaterial({
+            color: buildingColors[i % buildingColors.length]
+          });
+          const building = new THREE.Mesh(bGeo, bMat);
+
+          const side = i % 2 === 0 ? -1 : 1;
+          const lateralOffset = side * (8.5 + (i % 5) * 4.5);
+          building.userData = {
+            baseZ: -i * (this.viewDepth / buildingCount),
+            lateralOffset,
+            halfHeight: h * 0.5
+          };
+          building.visible = false;
+          this.scene.add(building);
+          this.buildings.push(building);
+        }
+
+        // 7C. 鉄橋トラス構造（鉄橋・川渡りエリア用）
+        const trussMat = new THREE.MeshStandardMaterial({
+          color: 0xdc2626,
+          metalness: 0.6,
+          roughness: 0.35
+        });
+        const trussVertGeo = new THREE.BoxGeometry(0.32, 5.4, 0.32);
+        const trussDiagGeo = new THREE.BoxGeometry(0.24, 6.8, 0.24);
+        const trussCount = 16;
+        for (let i = 0; i < trussCount; i++) {
+          const trussGroup = new THREE.Group();
+          [-2.35, 2.35].forEach((xPos) => {
+            const post = new THREE.Mesh(trussVertGeo, trussMat);
+            post.position.set(xPos, 2.6, 0);
+            trussGroup.add(post);
+
+            const diag = new THREE.Mesh(trussDiagGeo, trussMat);
+            diag.position.set(xPos, 2.6, 0);
+            diag.rotation.x = i % 2 === 0 ? 0.52 : -0.52;
+            trussGroup.add(diag);
+          });
+          trussGroup.userData.baseZ = -i * (this.viewDepth / trussCount);
+          trussGroup.visible = false;
+          this.scene.add(trussGroup);
+          this.bridgeTrusses.push(trussGroup);
+        }
+
+        // 8. 高速走行時の3Dスピードパーティクル（風切りストリーク）
+        const particleCount = 90;
+        const pGeo = new THREE.BufferGeometry();
+        const pPositions = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount; i++) {
+          pPositions[i * 3] = (Math.random() - 0.5) * 14;
+          pPositions[i * 3 + 1] = 0.5 + Math.random() * 5.5;
+          pPositions[i * 3 + 2] = -Math.random() * 90;
+        }
+        pGeo.setAttribute("position", new THREE.BufferAttribute(pPositions, 3));
+        const pMat = new THREE.PointsMaterial({
+          color: 0xffffff,
+          size: 0.16,
+          transparent: true,
+          opacity: 0.0
+        });
+        this.speedParticles = new THREE.Points(pGeo, pMat);
+        this.scene.add(this.speedParticles);
+
+        // 9. 3D駅プラットホーム＆停止位置目標（×印標識）の構築
+        this.stationGroup = new THREE.Group();
+        // 左側プラットホーム（長さ110m、停止位置基準Z=0の前後 -95m ～ +15m）
+        const platGeo = new THREE.BoxGeometry(3.4, 1.15, 110);
+        const platMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+        const platform = new THREE.Mesh(platGeo, platMat);
+        platform.position.set(-2.95, 0.45, -40);
+        this.stationGroup.add(platform);
+
+        // 黄色い点字ブロックライン
+        const lineGeo = new THREE.BoxGeometry(0.22, 1.17, 110);
+        const lineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+        const yellowLine = new THREE.Mesh(lineGeo, lineMat);
+        yellowLine.position.set(-1.38, 0.46, -40);
+        this.stationGroup.add(yellowLine);
+
+        // 駅ホーム屋根
+        const roofGeo = new THREE.BoxGeometry(3.6, 0.18, 85);
+        const roofMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+        const roof = new THREE.Mesh(roofGeo, roofMat);
+        roof.position.set(-3.05, 4.1, -40);
+        this.stationGroup.add(roof);
+
+        // 停止位置目標（運転席から見えるオレンジの×標識：Z=0地点）
+        const stopSignGroup = new THREE.Group();
+        const signPost = new THREE.Mesh(
+          new THREE.BoxGeometry(0.12, 2.6, 0.12),
+          new THREE.MeshLambertMaterial({ color: 0xe2e8f0 })
+        );
+        signPost.position.set(-1.25, 1.3, 0);
+        stopSignGroup.add(signPost);
+
+        const signBoard = new THREE.Mesh(
+          new THREE.BoxGeometry(0.65, 0.65, 0.08),
+          new THREE.MeshBasicMaterial({ color: 0xf97316 })
+        );
+        signBoard.position.set(-1.25, 2.35, 0);
+        signBoard.rotation.z = Math.PI / 4;
+        stopSignGroup.add(signBoard);
+        this.stationGroup.add(stopSignGroup);
+
+        // 誤差±10mの有効停車ゾーンライン（緑色のガイド帯）
+        const zoneGeo = new THREE.BoxGeometry(2.4, 0.06, 20);
+        const zoneMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.55 });
+        const stopZone = new THREE.Mesh(zoneGeo, zoneMat);
+        stopZone.position.set(0, 0.05, 0);
+        this.stationGroup.add(stopZone);
+
+        this.stationGroup.visible = false;
+        this.scene.add(this.stationGroup);
+      }
+
+      /**
+       * 指定した奥行き距離 dist におけるカーブ横変位 x と進行方向角 yaw を返す
+       */
+      getCurveAtDistance(dist) {
+        const s = this.worldZ + dist;
+        const x = (Math.sin(s * 0.014) - Math.sin(this.worldZ * 0.014) - Math.cos(this.worldZ * 0.014) * (dist * 0.014)) * 42;
+        const dxds = (Math.cos(s * 0.014) - Math.cos(this.worldZ * 0.014)) * 0.014 * 42;
+        const yaw = -Math.atan(dxds);
+        return { x, yaw };
+      }
+
+      /**
+       * キャンバスリサイズ処理
+       */
+      resizeCanvas() {
+        if (!this.renderer || !this.camera) return;
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        const w = rect.width || window.innerWidth;
+        const h = rect.height || window.innerHeight * 0.56;
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(w, h, false);
+      }
+
+      /**
+       * イベントリスナー登録
+       */
+      bindEvents() {
+        document.getElementById("start-btn").addEventListener("click", () => this.startGame());
+        document.getElementById("retry-btn").addEventListener("click", () => this.startGame());
+
+        // 種別選択ボタン（普通 / 特急）
+        const localBtn = document.getElementById("select-local");
+        const expressBtn = document.getElementById("select-express");
+        localBtn.addEventListener("click", () => {
+          this.serviceType = "local";
+          localBtn.className = "service-option selected-local";
+          expressBtn.className = "service-option";
+        });
+        expressBtn.addEventListener("click", () => {
+          this.serviceType = "express";
+          expressBtn.className = "service-option selected-express";
+          localBtn.className = "service-option";
+        });
+
+        // マスコン操作ボタン（ブレーキ / 惰行 / 力行）
+        document.getElementById("btn-brake").addEventListener("click", () => this.setThrottleMode("brake"));
+        document.getElementById("btn-coast").addEventListener("click", () => this.setThrottleMode("coast"));
+        document.getElementById("btn-power").addEventListener("click", () => this.setThrottleMode("power"));
+
+        const soundBtn = document.getElementById("sound-toggle");
+        soundBtn.addEventListener("click", () => {
+          const isOn = this.sound.toggle();
+          soundBtn.textContent = isOn ? "🔊 SOUND: ON" : "🔇 SOUND: OFF";
+        });
+
+        this.choiceButtons.forEach((btn, idx) => {
+          btn.addEventListener("click", () => this.handleAnswer(idx));
+        });
+
+        window.addEventListener("keydown", (e) => {
+          if (this.state !== "playing") return;
+          if (["1", "2", "3", "4"].includes(e.key)) {
+            const idx = parseInt(e.key, 10) - 1;
+            this.handleAnswer(idx);
+          } else if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+            this.setThrottleMode("power");
+          } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+            this.setThrottleMode("brake");
+          } else if (e.key === " " || e.key === "n" || e.key === "N") {
+            this.setThrottleMode("coast");
+          }
+        });
+      }
+
+      /**
+       * マスコン（ブレーキ / 惰行 / 力行）の切り替え
+       */
+      setThrottleMode(mode) {
+        this.throttleMode = mode;
+        const bBrake = document.getElementById("btn-brake");
+        const bCoast = document.getElementById("btn-coast");
+        const bPower = document.getElementById("btn-power");
+        bBrake.className = "mascon-btn" + (mode === "brake" ? " active-brake" : "");
+        bCoast.className = "mascon-btn" + (mode === "coast" ? " active-coast" : "");
+        bPower.className = "mascon-btn" + (mode === "power" ? " active-power" : "");
+      }
+
+      /**
+       * 駅インデックスが現在の種別（普通・特急）の停車駅かどうか判定
+       */
+      isStopStation(stationIdx) {
+        if (this.serviceType === "local") return true;
+        // 特急は3駅ごとに停車（途中の2駅を通過）
+        return stationIdx % 3 === 0;
+      }
+
+      /**
+       * ゲーム開始・リセット
+       */
+      startGame() {
+        this.sound.init();
+        this.sound.playHorn();
+
+        this.state = "playing";
+        this.energy = 50;
+        this.speed = this.serviceType === "express" ? 95 : 65;
+        this.targetSpeed = this.serviceType === "express" ? 130 : 85;
+        this.distance = 0;
+        this.combo = 0;
+        this.maxCombo = 0;
+        this.correctCount = 0;
+        this.worldZ = 0;
+        this.jointAccumulator = 0;
+        this.isAnswering = false;
+        this.nextStationIndex = 1;
+        this.stationHandled = false;
+        this.stationStopTimer = 0;
+        this.setThrottleMode("coast");
+
+        const serviceTag = document.getElementById("service-tag");
+        if (this.serviceType === "express") {
+          serviceTag.textContent = "[特急]";
+          serviceTag.style.color = "#fbbf24";
+        } else {
+          serviceTag.textContent = "[普通]";
+          serviceTag.style.color = "#34d399";
+        }
+
+        this.startModal.classList.add("hidden");
+        this.gameoverModal.classList.add("hidden");
+
+        this.updateHUD();
+        this.showBanner(this.serviceType === "express" ? "特急 出発進行！" : "普通 出発進行！", "#34d399");
+        this.nextQuestion();
+      }
+
+      /**
+       * 次の英単語4択問題を出題
+       */
+      nextQuestion() {
+        if (this.state !== "playing") return;
+        this.isAnswering = false;
+
+        // ランダムに正解単語を1つ選択（直前と被らないようにする）
+        let qIndex;
+        do {
+          qIndex = Math.floor(Math.random() * VOCABULARY_LIST.length);
+        } while (qIndex === this.lastQuestionIndex && VOCABULARY_LIST.length > 1);
+        this.lastQuestionIndex = qIndex;
+
+        const target = VOCABULARY_LIST[qIndex];
+        this.wordDisplay.textContent = target.word;
+
+        // ダミー選択肢3つを重複なく抽出
+        const distractors = [];
+        while (distractors.length < 3) {
+          const randItem = VOCABULARY_LIST[Math.floor(Math.random() * VOCABULARY_LIST.length)];
+          if (randItem.meaning !== target.meaning && !distractors.includes(randItem.meaning)) {
+            distractors.push(randItem.meaning);
+          }
+        }
+
+        // 正解を含む4択をシャッフル
+        const options = [target.meaning, ...distractors];
+        for (let i = options.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [options[i], options[j]] = [options[j], options[i]];
+        }
+        this.currentCorrectIndex = options.indexOf(target.meaning);
+
+        this.choiceButtons.forEach((btn, idx) => {
+          btn.disabled = false;
+          btn.classList.remove("correct-btn", "wrong-btn");
+          btn.querySelector(".choice-text").textContent = options[idx];
+        });
+      }
+
+      /**
+       * 解答判定処理
+       */
+      handleAnswer(selectedIndex) {
+        if (this.state !== "playing" || this.isAnswering) return;
+        this.isAnswering = true;
+
+        const isCorrect = selectedIndex === this.currentCorrectIndex;
+        this.choiceButtons.forEach((btn, idx) => {
+          btn.disabled = true;
+          if (idx === this.currentCorrectIndex) {
+            btn.classList.add("correct-btn");
+          } else if (idx === selectedIndex && !isCorrect) {
+            btn.classList.add("wrong-btn");
+          }
+        });
+
+        if (isCorrect) {
+          this.combo += 1;
+          this.maxCombo = Math.max(this.maxCombo, this.combo);
+          this.correctCount += 1;
+
+          // ゲージ回復＆加速
+          this.energy = Math.min(this.maxEnergy, this.energy + 20);
+          this.targetSpeed = Math.min(240, 95 + this.combo * 14 + this.energy * 0.45);
+          this.speed = Math.min(240, this.speed + 22);
+
+          this.sound.playCorrect(this.combo);
+          this.triggerFlash("rgba(16, 185, 129, 0.28)");
+          this.showBanner(this.combo >= 3 ? `加速！ ${this.combo}連続正解！` : "進行！加速！", "#34d399");
+        } else {
+          this.combo = 0;
+          // ゲージ減少＆急ブレーキ
+          this.energy = Math.max(0, this.energy - 25);
+          this.speed = Math.max(15, this.speed * 0.52);
+          this.targetSpeed = Math.max(20, this.energy * 1.1);
+
+          this.sound.playWrong();
+          this.triggerFlash("rgba(239, 68, 68, 0.36)");
+          this.triggerShake();
+          this.showBanner("急ブレーキ！ミス！", "#f87171");
+        }
+
+        this.updateHUD();
+
+        setTimeout(() => {
+          if (this.state === "playing") {
+            this.nextQuestion();
+          }
+        }, 420);
+      }
+
+      /**
+       * 画面フラッシュ・シェイク・ステータスバナー演出
+       */
+      triggerFlash(color) {
+        this.feedbackFlash.style.background = color;
+        this.feedbackFlash.style.opacity = "1";
+        setTimeout(() => {
+          this.feedbackFlash.style.opacity = "0";
+        }, 160);
+      }
+
+      triggerShake() {
+        this.wrapper.classList.remove("shake-screen");
+        void this.wrapper.offsetWidth;
+        this.wrapper.classList.add("shake-screen");
+      }
+
+      showBanner(text, color) {
+        this.statusBanner.textContent = text;
+        this.statusBanner.style.color = color;
+        this.statusBanner.style.opacity = "1";
+        this.statusBanner.style.transform = "translate(-50%, -50%) scale(1)";
+        clearTimeout(this.bannerTimer);
+        this.bannerTimer = setTimeout(() => {
+          this.statusBanner.style.opacity = "0";
+          this.statusBanner.style.transform = "translate(-50%, -50%) scale(0.85)";
+        }, 650);
+      }
+
+      /**
+       * HUD（速度・距離・エネルギーゲージ）更新
+       */
+      updateHUD() {
+        this.speedDisplay.textContent = Math.round(this.speed);
+        this.distanceDisplay.textContent = this.distance.toFixed(2);
+
+        if (this.combo >= 2) {
+          this.comboBadge.textContent = `${this.combo} COMBO!`;
+          this.comboBadge.classList.add("active");
+        } else {
+          this.comboBadge.classList.remove("active");
+        }
+
+        const pct = Math.max(0, Math.min(100, this.energy));
+        this.energyBar.style.width = `${pct}%`;
+        this.energyText.textContent = `${Math.ceil(pct)} / ${this.maxEnergy}`;
+
+        this.energyBar.classList.remove("warning", "danger");
+        if (pct <= 25) {
+          this.energyBar.classList.add("danger");
+          this.energyText.style.color = "#f87171";
+        } else if (pct <= 50) {
+          this.energyBar.classList.add("warning");
+          this.energyText.style.color = "#fbbf24";
+        } else {
+          this.energyText.style.color = "#34d399";
+        }
+      }
+
+      /**
+       * ゲームオーバー処理
+       */
+      triggerGameOver() {
+        this.state = "gameover";
+        this.speed = 0;
+        this.energy = 0;
+        this.updateHUD();
+
+        this.choiceButtons.forEach((btn) => (btn.disabled = true));
+        this.wordDisplay.textContent = "STOPPED";
+
+        document.getElementById("final-distance").textContent = this.distance.toFixed(2);
+        document.getElementById("final-correct").textContent = this.correctCount;
+        document.getElementById("final-combo").textContent = this.maxCombo;
+
+        let comment = "お疲れさまでした！今回の運転記録です。";
+        if (this.distance >= 10) {
+          comment = "素晴らしい運転技術！超特急マスターの称号です！";
+        } else if (this.distance >= 5) {
+          comment = "快走エクスプレス！かなりの距離を走破しました！";
+        }
+        document.getElementById("result-comment").textContent = comment;
+
+        setTimeout(() => {
+          this.gameoverModal.classList.remove("hidden");
+        }, 450);
+      }
+
+      /**
+       * 物理・走行シミュレーション更新
+       */
+      updateSimulation(dt) {
+        if (this.state === "start") {
+          // スタート画面背景デモ走行
+          this.speed = 70;
+          this.worldZ += (this.speed / 3.6) * dt;
+        } else if (this.state === "playing") {
+          // 種別に応じた基本消費倍率（特急は消費量が多い）
+          const serviceMultiplier = this.serviceType === "express" ? 1.45 : 1.0;
+          // マスコン（力行・惰行・ブレーキ）に応じた消費倍率
+          let throttleConsumptionMult = 1.0;
+          if (this.throttleMode === "power") {
+            throttleConsumptionMult = 1.32; // 力行で消費量を少し増やす
+          } else if (this.throttleMode === "brake") {
+            throttleConsumptionMult = 0.35; // ブレーキで消費量を削減
+          }
+
+          const baseDrain = 4.2 + Math.min(3.0, this.distance * 0.22);
+          const drainRate = baseDrain * serviceMultiplier * throttleConsumptionMult;
+          this.energy = Math.max(0, this.energy - drainRate * dt);
+
+          const stationTargetZ = this.nextStationIndex * this.stationInterval;
+          const distToStation = stationTargetZ - this.worldZ; // プラスなら手前、マイナスなら通過後
+          const isCurrentStationStop = this.isStopStation(this.nextStationIndex);
+
+          if (this.energy <= 0) {
+            // エネルギー切れで減速→完全停止でゲームオーバー
+            this.targetSpeed = 0;
+            this.speed = Math.max(0, this.speed - 48 * dt);
+            if (this.speed <= 0.5) {
+              this.triggerGameOver();
+              return;
+            }
+          } else {
+            // 力行・惰行・ブレーキによる加減速制御
+            const maxAllowed = (this.serviceType === "express" ? 90 : 60) + this.energy * 1.45 + this.combo * 10;
+            if (this.throttleMode === "power") {
+              // 力行：積極的に加速
+              this.targetSpeed = Math.min(260, Math.max(this.targetSpeed, this.speed + 28 * dt));
+              this.targetSpeed = Math.min(this.targetSpeed, maxAllowed);
+              this.speed += (this.targetSpeed - this.speed) * Math.min(1, dt * 2.2);
+            } else if (this.throttleMode === "brake") {
+              // ブレーキ：しっかり減速（0km/hまで停車可能）
+              this.speed = Math.max(0, this.speed - 42 * dt);
+              this.targetSpeed = Math.max(20, this.speed);
+            } else {
+              // 惰行：空気抵抗・転がり抵抗でゆるやかに減速
+              this.speed = Math.max(0, this.speed - 4.5 * dt);
+            }
+          }
+
+          const metersMoved = (this.speed / 3.6) * dt;
+          this.worldZ += metersMoved;
+          this.distance += metersMoved / 1000;
+
+          // 駅停車・通過判定ロジック
+          if (isCurrentStationStop) {
+            // 停車駅：停止位置の誤差±10m以内で速度がほぼ0になったら停車成功！
+            if (!this.stationHandled && Math.abs(distToStation) <= 10 && this.speed <= 1.2) {
+              this.stationHandled = true;
+              this.speed = 0;
+              const errorMeters = Math.abs(distToStation).toFixed(1);
+              this.energy = Math.min(this.maxEnergy, this.energy + 25);
+              this.sound.playCorrect(this.combo + 2);
+              this.triggerFlash("rgba(16, 185, 129, 0.35)");
+              this.showBanner(`停車成功！(誤差 ${errorMeters}m) +25⚡`, "#34d399");
+              this.setThrottleMode("power");
+              this.targetSpeed = this.serviceType === "express" ? 135 : 90;
+              this.nextStationIndex += 1;
+              this.stationHandled = false;
+            } else if (!this.stationHandled && distToStation < -10) {
+              // 誤差10mを超えてオーバーランした場合はダメージ！
+              this.stationHandled = true;
+              this.energy = Math.max(0, this.energy - 22);
+              this.combo = 0;
+              this.sound.playWrong();
+              this.triggerFlash("rgba(239, 68, 68, 0.42)");
+              this.triggerShake();
+              this.showBanner("オーバーラン！誤差10m超過ダメージ！", "#f87171");
+              this.nextStationIndex += 1;
+              this.stationHandled = false;
+            } else if (!this.stationHandled && distToStation > 10 && distToStation < 120 && this.speed <= 0.5) {
+              // 手前すぎて10m以上離れて完全停止した場合もダメージ
+              this.stationHandled = true;
+              this.energy = Math.max(0, this.energy - 18);
+              this.combo = 0;
+              this.sound.playWrong();
+              this.triggerFlash("rgba(239, 68, 68, 0.35)");
+              this.triggerShake();
+              this.showBanner(`手前停車！誤差 ${distToStation.toFixed(0)}m ダメージ！`, "#f87171");
+              this.setThrottleMode("power");
+              this.nextStationIndex += 1;
+              this.stationHandled = false;
+            }
+          } else {
+            // 特急の通過駅：駅をそのまま通過して次の駅へ
+            if (distToStation < -15) {
+              this.showBanner(`通過！ ${this.stationNames[(this.nextStationIndex - 1) % this.stationNames.length]}`, "#fbbf24");
+              this.nextStationIndex += 1;
+            }
+          }
+
+          // 次の停車駅までの距離HUD更新
+          let nextStopIdx = this.nextStationIndex;
+          while (!this.isStopStation(nextStopIdx)) {
+            nextStopIdx += 1;
+          }
+          const metersToNextStop = Math.max(0, nextStopIdx * this.stationInterval - this.worldZ);
+          const distEl = document.getElementById("next-station-dist");
+          const unitEl = document.getElementById("next-station-unit");
+          const nameEl = document.getElementById("station-name-hud");
+          if (distEl && unitEl && nameEl) {
+            if (metersToNextStop < 500) {
+              distEl.textContent = Math.round(metersToNextStop);
+              unitEl.textContent = "m";
+              distEl.style.color = metersToNextStop <= 10 ? "#34d399" : "#f87171";
+            } else {
+              distEl.textContent = (metersToNextStop / 1000).toFixed(2);
+              unitEl.textContent = "km";
+              distEl.style.color = "#fbbf24";
+            }
+            const stName = this.stationNames[(nextStopIdx - 1) % this.stationNames.length];
+            nameEl.textContent = `${stName} (誤差10m以内)`;
+          }
+
+          // レールの継ぎ目音（約25mごとにガタン・ゴトン）
+          this.jointAccumulator += metersMoved;
+          if (this.jointAccumulator >= 25) {
+            this.jointAccumulator -= 25;
+            this.sound.playRailJoint(this.speed / 180);
+          }
+
+          this.updateHUD();
+        }
+
+        // 現在地点の曲率と軌道カントの算出
+        const instantaneousCurvature = -Math.sin(this.worldZ * 0.014) * 1.15;
+        this.currentCurve += (instantaneousCurvature - this.currentCurve) * Math.min(1, dt * 3.2);
+
+        const speedFactor = Math.min(this.speed / 110, 1.4);
+        // 軌道自体のカント角（在来線最大約5.5度相当）
+        const targetCant = -this.currentCurve * 0.072;
+        this.currentCant += (targetCant - this.currentCant) * Math.min(1, dt * 4.0);
+
+        // 振り子式列車の車体傾斜（遠心力に応じて車体がさらに内側へ最大+5度以上傾く制御振り子動作）
+        const targetPendulum = -this.currentCurve * 0.088 * speedFactor;
+        this.pendulumTilt += (targetPendulum - this.pendulumTilt) * Math.min(1, dt * 2.6);
+
+        // 走行距離に応じた沿線景観エリアの自動切り替え
+        this.updateSceneryBiome(dt);
+
+        // HUDに現在の線形（直線／左カーブ／右カーブ）と振り子傾斜角を表示
+        const alignmentHud = document.getElementById("track-alignment-hud");
+        if (alignmentHud) {
+          const totalRollRad = this.currentCant + this.pendulumTilt;
+          const deg = Math.abs(totalRollRad * (180 / Math.PI)).toFixed(1);
+          const biomeNames = {
+            forest: "FOREST",
+            city: "CITY",
+            coast: "COAST",
+            bridge: "BRIDGE"
+          };
+          const bLabel = biomeNames[this.currentBiome] || "FOREST";
+          if (this.currentCurve > 0.14) {
+            alignmentHud.textContent = `[${bLabel}] RIGHT ↷ // PENDULUM: ${deg}°`;
+          } else if (this.currentCurve < -0.14) {
+            alignmentHud.textContent = `[${bLabel}] LEFT ↶ // PENDULUM: ${deg}°`;
+          } else {
+            alignmentHud.textContent = `[${bLabel}] STRAIGHT // PENDULUM: 0.0°`;
           }
         }
       }
+
+      /**
+       * 走行距離に応じて周りの景色（森林→市街地→夕暮れ海岸→赤い鉄橋）を変化させる
+       */
+      updateSceneryBiome(dt) {
+        // 約1.2kmごとに景観エリアが循環変化（スタート画面ではforest固定）
+        const cycle = this.state === "start" ? 0 : Math.floor(this.distance / 1.2) % 4;
+        const biomes = ["forest", "city", "coast", "bridge"];
+        const nextBiome = biomes[cycle];
+
+        if (nextBiome !== this.currentBiome) {
+          this.currentBiome = nextBiome;
+
+          // エリア別オブジェクトの表示切替
+          this.trees.forEach((t) => {
+            if (nextBiome === "forest") {
+              t.visible = true;
+            } else if (nextBiome === "coast") {
+              // 海岸エリアでは左側（山側）のみ木を残し、右側をオーシャンビューに開放
+              t.visible = t.userData.side < 0;
+            } else {
+              t.visible = false;
+            }
+          });
+
+          this.buildings.forEach((b) => {
+            b.visible = nextBiome === "city";
+          });
+
+          this.bridgeTrusses.forEach((tr) => {
+            tr.visible = nextBiome === "bridge";
+          });
+
+          if (nextBiome === "coast") {
+            this.waterMesh.visible = true;
+            this.waterMesh.position.set(598, -0.18, -200);
+          } else if (nextBiome === "bridge") {
+            this.waterMesh.visible = true;
+            this.waterMesh.position.set(0, -1.8, -200);
+          } else {
+            this.waterMesh.visible = false;
+          }
+        }
+
+        // 空・フォグ・大地の色をターゲットカラーへ滑らかに補間
+        const palette = {
+          forest: { sky: 0x7dd3fc, fog: 0xbae6fd, ground: 0x3f6212 },
+          city:   { sky: 0x93c5fd, fog: 0xdbeafe, ground: 0x475569 },
+          coast:  { sky: 0xfdba74, fog: 0xfed7aa, ground: 0xd97706 },
+          bridge: { sky: 0x38bdf8, fog: 0x7dd3fc, ground: 0x0369a1 }
+        }[this.currentBiome];
+
+        const lerpAlpha = Math.min(1, dt * 1.8);
+        this.scene.background.lerp(new THREE.Color(palette.sky), lerpAlpha);
+        this.scene.fog.color.lerp(new THREE.Color(palette.fog), lerpAlpha);
+        this.groundMesh.material.color.lerp(new THREE.Color(palette.ground), lerpAlpha);
+      }
+
+      /**
+       * Three.js 3Dシーンの毎フレーム更新＆レンダリング
+       */
+      renderCabView() {
+        if (!this.renderer || !this.scene || !this.camera) return;
+
+        // 1. 動的3Dレール・バラスト・トロリ線の頂点更新（S字カーブ＋カント傾き追従）
+        const ballastPos = this.ballastGeo.attributes.position.array;
+        const leftRailPos = this.leftRailGeo.attributes.position.array;
+        const rightRailPos = this.rightRailGeo.attributes.position.array;
+        const wirePos = this.trolleyWireGeo.attributes.position.array;
+
+        // 在来線（狭軌 1067mm）を参考にした引き締まったゲージ幅（半幅 0.56m）
+        const gaugeHalf = this.gaugeHalf || 0.56;
+        // 鉄製レールの重厚な太さ・断面サイズ（幅 0.22m, 高さ 0.26m）
+        const railHalfW = 0.11;
+        const railBaseY = 0.08;
+        const railTopY = 0.34;
+
+        // 茶色い砕石（バラスト）テクスチャの走行スクロール同期
+        if (this.ballastTex) {
+          this.ballastTex.offset.y = -(this.worldZ * 0.25) % 1;
+        }
+
+        for (let i = 0; i <= this.trackSegments; i++) {
+          const t = i / this.trackSegments;
+          const dist = t * this.viewDepth;
+          const z = -dist;
+          const { x: cx } = this.getCurveAtDistance(dist);
+
+          // 奥行きに応じた局所カント（軌道の傾き）を計算し、外軌を高く・内軌を低くする
+          const localCurv = -Math.sin((this.worldZ + dist) * 0.014) * 1.15;
+          const localCant = -localCurv * 0.072;
+          const sinC = Math.sin(localCant);
+          const cosC = Math.cos(localCant);
+
+          // バラスト道床（幅 4.2m・カント傾き対応）
+          const bIdx = i * 6;
+          ballastPos[bIdx]     = cx - 2.1 * cosC;
+          ballastPos[bIdx + 1] = -0.02 - 2.1 * sinC;
+          ballastPos[bIdx + 2] = z;
+          ballastPos[bIdx + 3] = cx + 2.1 * cosC;
+          ballastPos[bIdx + 4] = -0.02 + 2.1 * sinC;
+          ballastPos[bIdx + 5] = z;
+
+          // 左レール（カントによる高さ・横オフセット反映）
+          const lIdx = i * 12;
+          const lx = cx - gaugeHalf * cosC;
+          const lyOffset = -gaugeHalf * sinC;
+          leftRailPos[lIdx]      = lx - railHalfW; leftRailPos[lIdx + 1]  = railBaseY + lyOffset; leftRailPos[lIdx + 2]  = z;
+          leftRailPos[lIdx + 3]  = lx - railHalfW; leftRailPos[lIdx + 4]  = railTopY + lyOffset;  leftRailPos[lIdx + 5]  = z;
+          leftRailPos[lIdx + 6]  = lx + railHalfW; leftRailPos[lIdx + 7]  = railTopY + lyOffset;  leftRailPos[lIdx + 8]  = z;
+          leftRailPos[lIdx + 9]  = lx + railHalfW; leftRailPos[lIdx + 10] = railBaseY + lyOffset; leftRailPos[lIdx + 11] = z;
+
+          // 右レール（カントによる高さ・横オフセット反映）
+          const rx = cx + gaugeHalf * cosC;
+          const ryOffset = gaugeHalf * sinC;
+          rightRailPos[lIdx]     = rx - railHalfW; rightRailPos[lIdx + 1] = railBaseY + ryOffset; rightRailPos[lIdx + 2] = z;
+          rightRailPos[lIdx + 3] = rx - railHalfW; rightRailPos[lIdx + 4] = railTopY + ryOffset;  rightRailPos[lIdx + 5] = z;
+          rightRailPos[lIdx + 6] = rx + railHalfW; rightRailPos[lIdx + 7] = railTopY + ryOffset;  rightRailPos[lIdx + 8] = z;
+          rightRailPos[lIdx + 9] = rx + railHalfW; rightRailPos[lIdx + 10]= railBaseY + ryOffset; rightRailPos[lIdx + 11]= z;
+
+          // 上空トロリ線（高さ 5.2m）
+          wirePos[bIdx]     = cx - 0.03 - 5.2 * sinC;
+          wirePos[bIdx + 1] = 5.2 * cosC;
+          wirePos[bIdx + 2] = z;
+          wirePos[bIdx + 3] = cx + 0.03 - 5.2 * sinC;
+          wirePos[bIdx + 4] = 5.2 * cosC;
+          wirePos[bIdx + 5] = z;
+        }
+
+        this.ballastGeo.attributes.position.needsUpdate = true;
+        this.leftRailGeo.attributes.position.needsUpdate = true;
+        this.rightRailGeo.attributes.position.needsUpdate = true;
+        this.trolleyWireGeo.attributes.position.needsUpdate = true;
+        this.leftRailGeo.computeVertexNormals();
+        this.rightRailGeo.computeVertexNormals();
+
+        // 2. 3D枕木のスクロール＆カーブ＋カント傾き配置
+        const depth = this.viewDepth;
+        this.sleepers.forEach((sleeper) => {
+          let relZ = (sleeper.userData.baseZ + this.worldZ) % depth;
+          if (relZ > 0) relZ -= depth;
+          const dist = -relZ;
+          const { x, yaw } = this.getCurveAtDistance(dist);
+          const localCurv = -Math.sin((this.worldZ + dist) * 0.014) * 1.15;
+          const localCant = -localCurv * 0.085;
+
+          sleeper.position.set(x, 0.02, relZ);
+          sleeper.rotation.set(0, yaw, localCant, "YXZ");
+        });
+
+        // 3. 3D門型架線柱のスクロール＆カーブ＋カント傾き配置
+        this.gantries.forEach((gantry) => {
+          let relZ = (gantry.userData.baseZ + this.worldZ) % depth;
+          if (relZ > 0) relZ -= depth;
+          const dist = -relZ;
+          const { x, yaw } = this.getCurveAtDistance(dist);
+          const localCurv = -Math.sin((this.worldZ + dist) * 0.014) * 1.15;
+          const localCant = -localCurv * 0.085;
+
+          gantry.position.set(x, 0, relZ);
+          gantry.rotation.set(0, yaw, localCant, "YXZ");
+        });
+
+        // 4. 沿線の3D樹木のスクロール＆カーブ配置
+        this.trees.forEach((tree) => {
+          if (!tree.visible) return;
+          let relZ = (tree.userData.baseZ + this.worldZ) % depth;
+          if (relZ > 0) relZ -= depth;
+          const dist = -relZ;
+          const { x } = this.getCurveAtDistance(dist);
+          tree.position.set(x + tree.userData.lateralOffset, -0.25, relZ);
+        });
+
+        // 4B. 沿線の3Dビル群のスクロール＆カーブ配置
+        this.buildings.forEach((building) => {
+          if (!building.visible) return;
+          let relZ = (building.userData.baseZ + this.worldZ) % depth;
+          if (relZ > 0) relZ -= depth;
+          const dist = -relZ;
+          const { x, yaw } = this.getCurveAtDistance(dist);
+          building.position.set(x + building.userData.lateralOffset, building.userData.halfHeight - 0.25, relZ);
+          building.rotation.y = yaw;
+        });
+
+        // 4C. 鉄橋トラスのスクロール＆カーブ配置
+        this.bridgeTrusses.forEach((truss) => {
+          if (!truss.visible) return;
+          let relZ = (truss.userData.baseZ + this.worldZ) % depth;
+          if (relZ > 0) relZ -= depth;
+          const dist = -relZ;
+          const { x, yaw } = this.getCurveAtDistance(dist);
+          const localCurv = -Math.sin((this.worldZ + dist) * 0.014) * 1.15;
+          const localCant = -localCurv * 0.085;
+          truss.position.set(x, 0, relZ);
+          truss.rotation.set(0, yaw, localCant, "YXZ");
+        });
+
+        // 4D. 3D駅プラットホーム＆停止位置目標の配置（接近時のみ表示）
+        if (this.stationGroup) {
+          const stationTargetZ = this.nextStationIndex * this.stationInterval;
+          const relStationZ = -(stationTargetZ - this.worldZ); // 手前にあるときはマイナス値
+          if (relStationZ > -this.viewDepth && relStationZ < 75) {
+            this.stationGroup.visible = true;
+            const distAhead = Math.max(0, -relStationZ);
+            const { x, yaw } = this.getCurveAtDistance(distAhead);
+            this.stationGroup.position.set(x, 0, relStationZ);
+            this.stationGroup.rotation.set(0, yaw, 0);
+          } else {
+            this.stationGroup.visible = false;
+          }
+        }
+
+        // 5. 空の3D雲のゆっくりとした移動
+        this.clouds.forEach((cloud, idx) => {
+          cloud.position.x += (0.8 + (idx % 3) * 0.3) * 0.016;
+          if (cloud.position.x > 180) cloud.position.x = -180;
+        });
+
+        // 6. 高速走行時の3Dスピードパーティクル更新
+        if (this.speedParticles) {
+          const pPos = this.speedParticles.geometry.attributes.position.array;
+          const speedRatio = Math.max(0, (this.speed - 85) / 140);
+          this.speedParticles.material.opacity = Math.min(0.65, speedRatio * 0.65);
+
+          if (speedRatio > 0) {
+            const step = (this.speed / 3.6) * 0.032;
+            for (let i = 0; i < pPos.length; i += 3) {
+              pPos[i + 2] += step;
+              if (pPos[i + 2] > 2) {
+                pPos[i + 2] = -85 - Math.random() * 20;
+                pPos[i] = (Math.random() - 0.5) * 14;
+                pPos[i + 1] = 0.5 + Math.random() * 5.5;
+              }
+            }
+            this.speedParticles.geometry.attributes.position.needsUpdate = true;
+          }
+        }
+
+        // 7. 運転席カメラの振り子式ロール傾き（軌道カント＋車体振り子傾斜＋インカーブ内側シフト）＆微振動適用
+        const totalCameraRoll = this.currentCant + this.pendulumTilt;
+        const pendulumLateralShift = -Math.sin(this.pendulumTilt) * 0.55;
+        const vibration = this.speed > 5 ? Math.sin(this.worldZ * 1.8) * 0.008 * Math.min(1, this.speed / 120) : 0;
+        this.camera.position.set(pendulumLateralShift, 2.32 + vibration - Math.abs(this.pendulumTilt) * 0.18, 0);
+        this.camera.rotation.set(-0.045, -this.pendulumTilt * 0.18, totalCameraRoll, "YXZ");
+
+        this.renderer.render(this.scene, this.camera);
+      }
+
+      /**
+       * メインアニメーションループ
+       */
+      loop(now) {
+        const dt = Math.min(0.1, (now - this.lastTime) / 1000);
+        this.lastTime = now;
+
+        this.updateSimulation(dt);
+        this.renderCabView();
+
+        requestAnimationFrame((t) => this.loop(t));
+      }
     }
-    if (snapped) break;
-  }
 
-  // 画面端クランプ
-  const bounds = getBlockBounds(activeBlock);
-  activeBlock.x = Math.max(6, Math.min(W - 6 - bounds.w, activeBlock.x));
-  activeBlock.y += activeBlock.vy;
-
-  // 床到達
-  if (activeBlock.y + bounds.h >= H - 6) {
-    activeBlock.y = H - 6 - bounds.h;
-    snapped = true;
-  }
-
-  if (snapped || hovering) {
-    activeBlock.fixed = snapped; // hoveringの場合はfalse（浮遊維持）
-    placedBlocks.push(activeBlock);
-    sfxSnap();
-    updateScore(snapped ? 100 : 150);
-    spawnParticles(
-      activeBlock.x + bounds.w/2,
-      activeBlock.y + bounds.h/2,
-      snapped ? '#00ff9d' : '#ffd166',
-      16
-    );
-
-    // ゴール到達判定
-    const placedRects = getCellRects(activeBlock);
-    if (placedRects.some(r => rectsOverlap(r, goal, 4))) {
-      handleStageClear();
-      return;
-    }
-
-    activeBlock = null;
-    setTimeout(() => { if (gameRunning) spawnBlock(); }, 250);
-  }
-}
-
-function handleStageClear() {
-  gameRunning = false;
-  sfxClear();
-  updateScore(500);
-  const st = STAGES[stageIdx % STAGES.length];
-  document.getElementById('clear-title').textContent = `${st.name} クリア！`;
-  document.getElementById('clear-desc').textContent = `磁力構造の接続完了！現在のスコア: ${score} pt`;
-
-  const reviewEl = document.getElementById('vocab-review');
-  if (vocabEnabled && learnedWords.length > 0) {
-    reviewEl.style.display = 'block';
-    reviewEl.innerHTML = '<strong>📚 今回の実験で登場した英単語</strong>' +
-      learnedWords.map(w => `<div class="vocab-row"><span><b>${w.en}</b></span><span>${w.ja}</span></div>`).join('');
-  } else {
-    reviewEl.style.display = 'none';
-  }
-  document.getElementById('clear-overlay').style.display = 'flex';
-}
-
-function drawMagnetBox(x, y, w, h, pol, isAnchor = false, label = '') {
-  const isN = pol === 'N';
-  const mainCol = isN ? '#ff2a5f' : '#00d2ff';
-  const glowCol = isN ? 'rgba(255,42,95,0.45)' : 'rgba(0,210,255,0.45)';
-
-  ctx.save();
-  ctx.shadowColor = glowCol;
-  ctx.shadowBlur = isAnchor ? 14 : 10;
-  ctx.fillStyle = isAnchor ? (isN ? '#590d22' : '#023e8a') : mainCol;
-  ctx.strokeStyle = isAnchor ? mainCol : '#ffffff';
-  ctx.lineWidth = isAnchor ? 2.5 : 1.5;
-
-  ctx.beginPath();
-  ctx.roundRect(x + 1, y + 1, w - 2, h - 2, 6);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 13px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(label || pol, x + w/2, y + h/2);
-  ctx.restore();
-}
-
-function draw() {
-  ctx.clearRect(0, 0, W, H);
-
-  // 背景グリッド
-  ctx.strokeStyle = 'rgba(100, 140, 255, 0.07)';
-  ctx.lineWidth = 1;
-  for (let gx = 0; gx < W; gx += 32) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
-  for (let gy = 0; gy < H; gy += 32) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
-
-  // ゴールゲート描画
-  ctx.save();
-  const pulse = 0.6 + 0.4 * Math.sin(Date.now() / 220);
-  ctx.fillStyle = `rgba(0, 255, 157, ${0.15 + pulse * 0.15})`;
-  ctx.strokeStyle = '#00ff9d';
-  ctx.lineWidth = 2.5;
-  ctx.shadowColor = '#00ff9d';
-  ctx.shadowBlur = 15;
-  ctx.beginPath();
-  ctx.roundRect(goal.x, goal.y, goal.w, goal.h, 10);
-  ctx.fill(); ctx.stroke();
-  ctx.shadowBlur = 0;
-  ctx.fillStyle = '#00ff9d';
-  ctx.font = '900 13px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('GOAL', goal.x + goal.w/2, goal.y + goal.h/2 + 4);
-  ctx.restore();
-
-  // 磁力線（吸着・反発エフェクト）描画
-  fieldLines.forEach(fl => {
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(fl.x1, fl.y1);
-    ctx.lineTo(fl.x2, fl.y2);
-    if (fl.type === 'attract') {
-      ctx.strokeStyle = 'rgba(0, 255, 157, 0.65)';
-      ctx.setLineDash([4, 4]);
-      ctx.lineWidth = 2;
-    } else {
-      ctx.strokeStyle = fl.pol === 'N' ? 'rgba(255, 42, 95, 0.55)' : 'rgba(0, 210, 255, 0.55)';
-      ctx.setLineDash([2, 6]);
-      ctx.lineWidth = 2.5;
-    }
-    ctx.stroke();
-    ctx.restore();
-  });
-
-  // 固定アンカー描画
-  anchors.forEach(a => drawMagnetBox(a.x, a.y, a.w, a.h, a.pol, true, `⚓ ${a.pol}`));
-
-  // 既配置ブロック描画
-  placedBlocks.forEach(blk => {
-    getCellRects(blk).forEach((r, i) => {
-      drawMagnetBox(r.x, r.y, r.w, r.h, blk.pol, false, blk.fixed ? blk.pol : `⚡${blk.pol}`);
+    // ページ読み込み完了後にゲーム起動
+    window.addEventListener("load", () => {
+      window.cabGame = new CabViewVocabGame();
     });
-  });
-
-  // 操作中ブロック描画
-  if (activeBlock) {
-    getCellRects(activeBlock).forEach((r, i) => {
-      drawMagnetBox(r.x, r.y, r.w, r.h, activeBlock.pol, false, activeBlock.pol);
-    });
-  }
-
-  // パーティクル描画
-  particles.forEach((p, i) => {
-    p.x += p.vx; p.y += p.vy; p.life -= 0.03;
-    if (p.life <= 0) { particles.splice(i, 1); return; }
-    ctx.globalAlpha = p.life;
-    ctx.fillStyle = p.color;
-    ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI*2); ctx.fill();
-    ctx.globalAlpha = 1;
-  });
-}
-
-function loop() {
-  if (gameRunning) {
-    updatePhysics();
-    draw();
-  }
-  requestAnimationFrame(loop);
-}
-</script>
+  </script>
 </body>
 </html>
