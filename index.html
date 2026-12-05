@@ -30,9 +30,21 @@
       position: relative;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
+    }
+
+    /* 前面展望（フロントガラス）エリア */
+    #windshield-area {
+      position: relative;
+      flex: 1 1 52%;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+      background: #1e293b;
+      border-bottom: 5px solid #1e293b;
     }
 
     /* 前面展望（フロントガラス）エリア */
@@ -272,15 +284,15 @@
       white-space: nowrap;
     }
 
-    /* 運転台コンソール（下部44%：計器・エネルギーゲージ・英単語クイズ） */
+    /* 運転台コンソール（下部48%：計器・エネルギーゲージ・英単語クイズ） */
     #console-deck {
       position: relative;
-      flex: 0 0 45%;
-      min-height: 245px;
+      flex: 0 0 48%;
+      min-height: 215px;
       background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
       border-top: 4px solid #475569;
       box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.8);
-      padding: 8px 16px 10px;
+      padding: 6px 14px calc(8px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       justify-content: space-between;
