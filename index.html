@@ -694,16 +694,15 @@
       <div class="quiz-workspace">
         <!-- 左：英単語モニター -->
         <div class="quiz-panel">
-          <div class="quiz-prompt-label">QUESTION [KEYS: 1 - 4]</div>
+          <div class="quiz-prompt-label">QUESTION [KEYS: 1 - 3]</div>
           <div id="word-display">READY</div>
         </div>
 
-        <!-- 右：選択肢エリア -->
+        <!-- 右：選択肢エリア（3択） -->
         <div class="choices-grid" id="choices-container">
           <button type="button" class="choice-btn" data-index="0"><span class="key-badge">1</span><span class="choice-text">-</span></button>
           <button type="button" class="choice-btn" data-index="1"><span class="key-badge">2</span><span class="choice-text">-</span></button>
           <button type="button" class="choice-btn" data-index="2"><span class="key-badge">3</span><span class="choice-text">-</span></button>
-          <button type="button" class="choice-btn" data-index="3"><span class="key-badge">4</span><span class="choice-text">-</span></button>
         </div>
       </div>
     </div>
@@ -1487,7 +1486,7 @@
 
         window.addEventListener("keydown", (e) => {
           if (this.state !== "playing") return;
-          if (["1", "2", "3", "4"].includes(e.key)) {
+          if (["1", "2", "3"].includes(e.key)) {
             const idx = parseInt(e.key, 10) - 1;
             this.handleAnswer(idx);
           } else if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
@@ -1563,7 +1562,7 @@
       }
 
       /**
-       * 次の英単語4択問題を出題
+       * 次の英単語3択問題を出題
        */
       nextQuestion() {
         if (this.state !== "playing") return;
@@ -1579,16 +1578,16 @@
         const target = VOCABULARY_LIST[qIndex];
         this.wordDisplay.textContent = target.word;
 
-        // ダミー選択肢3つを重複なく抽出
+        // ダミー選択肢2つを重複なく抽出
         const distractors = [];
-        while (distractors.length < 3) {
+        while (distractors.length < 2) {
           const randItem = VOCABULARY_LIST[Math.floor(Math.random() * VOCABULARY_LIST.length)];
           if (randItem.meaning !== target.meaning && !distractors.includes(randItem.meaning)) {
             distractors.push(randItem.meaning);
           }
         }
 
-        // 正解を含む4択をシャッフル
+        // 正解を含む3択をシャッフル
         const options = [target.meaning, ...distractors];
         for (let i = options.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
